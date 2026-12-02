@@ -27,7 +27,7 @@ render();
 openTabFromHash();
 if (mergeRes) setTimeout(() => toast((mergeRes.count
   ? "Merged " + mergeRes.count + " duplicate student" + (mergeRes.count === 1 ? "" : "s")
-  : "Took the ELD tag off " + mergeRes.renamed + " name" + (mergeRes.renamed === 1 ? "" : "s")) + " \u2014 see Setup"), 300);
+  : "Took the ELD tag off " + mergeRes.renamed + " name" + (mergeRes.renamed === 1 ? "" : "s")) + " — see Setup"), 300);
 initAssignmentKeys();
 initSync();
 /* groups the board sent while the gradebook was closed; and, while it
@@ -49,3 +49,5 @@ window.addEventListener("storage", e => {
 });
 initPWA();
 window.addEventListener("beforeunload", save);
+/* v158: speaking marks on Enter marks; loaded last, adds itself to the page */
+(function () { const s = document.createElement("script"); s.src = "gb-voice.js"; document.body.appendChild(s); })();
