@@ -15,7 +15,11 @@
 
    Comments: "Susan 3 comment showed her work" puts "Showed her work" in
    the mark's note. A comment runs on, across pauses, until a name and a
-   mark are said ("Marcus 4"), or the word "next".
+   mark are said ("Marcus 4"), a name alone after a pause, or "next".
+
+   Names: speech engines spell names their own way ("Finley", "Finlay",
+   "Finn Lee" for Finnley), so names are compared by how they sound as well
+   as how they're spelt, and a name split into two words is joined back up.
 
    Self-contained: it adds its own styles, and its button to the Enter marks
    roster after each render. */
@@ -157,7 +161,7 @@ function voiceStart() {
 function voiceStop() {
   const v = UI.voice;
   if (!v) return;
-  v.listening = false; v.interim = ""; v.commentKey = null;
+  v.listening = false; v.interim = ""; v.commentKey = null; v.carry = null;
   const rec = v.rec; v.rec = null;
   if (rec) { try { rec.stop(); } catch (e) {} }
   voiceRender(); renderEnter();
@@ -184,49 +188,82 @@ function voiceEdit(a, b) {
     d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return d[a.length][b.length];
 }
-/* students whose first name, Also called name or last name is this word */
+/* a name as it sounds: Finnley, Finley, Finlay and "Finn Lee" all come out "finli" */
+function voiceKey(s) {
+  return normName(s)
+    .replace(/ph/g, "f").replace(/ck/g, "k").replace(/q/g, "k").replace(/x/g, "ks").replace(/z/g, "s")
+    .replace(/(ey|ay|ee|ea|ie|i|y)$/, "I")
+    .replace(/(.)\1+/g, "$1")
+    .replace(/h$/, "");
+}
+/* every way a child can be said: first, last, Also called, and first+last run together */
+function voiceNames(st) {
+  const ns = [st.first, st.last].concat(akaOf(st)).concat([String(st.first || "") + String(st.last || "")]);
+  return ns.map(voiceKey).filter(Boolean);
+}
+/* students whose first name, Also called name or last name sounds like this word */
 function voiceWordMatches(tok, fuzzy) {
-  const t = normName(tok);
+  const t = voiceKey(tok);
   if (!t) return [];
   return S.students.filter(st => {
-    const names = [st.first, st.last].concat(akaOf(st)).map(normName).filter(Boolean);
+    const names = voiceNames(st);
     if (!fuzzy) return names.indexOf(t) >= 0;
     const lim = t.length >= 6 ? 2 : t.length >= 4 ? 1 : 0;
     return lim > 0 && names.some(n => voiceEdit(n, t) <= lim);
   });
 }
+/* the children some spoken words name: "Finn Lee" joined up first, then word by word ("Sam Kim") */
+function voiceMatchWords(ws, fuzzy) {
+  if (ws.length > 1) {
+    const joined = voiceWordMatches(ws.join(""), fuzzy);
+    if (joined.length) return joined;
+  }
+  let set = null;
+  ws.forEach(w => {
+    const m = voiceWordMatches(w, fuzzy);
+    set = set === null ? m : set.filter(st => m.indexOf(st) >= 0);
+  });
+  return set || [];
+}
 /* the children a run of spoken words could mean: one, several, or none */
 function voiceResolve(words) {
   const ws = words.filter(w => VOICE_FILLER.indexOf(w) < 0);
   if (!ws.length) return [];
-  /* every word must fit the child ("Sam Kim"), exactly first, then allowing a near miss */
+  /* every word must fit the child, sounding the same first, then allowing a near miss */
   for (const fuzzy of [false, true]) {
-    let set = null;
-    ws.forEach(w => {
-      const m = voiceWordMatches(w, fuzzy);
-      set = set === null ? m : set.filter(st => m.indexOf(st) >= 0);
-    });
-    if (set && set.length) return set;
+    const set = voiceMatchWords(ws, fuzzy);
+    if (set.length) return set;
   }
-  /* a stray word the engine added: the last word alone is usually the name */
-  const last = voiceWordMatches(ws[ws.length - 1], false);
-  return last.length ? last : voiceWordMatches(ws[ws.length - 1], true);
+  /* a stray word the engine added in front: the last word or two are usually the name */
+  for (const fuzzy of [false, true]) {
+    for (let k = Math.min(2, ws.length - 1); k >= 1; k--) {
+      const set = voiceMatchWords(ws.slice(-k), fuzzy);
+      if (set.length) return set;
+    }
+  }
+  return [];
 }
 /* the four marks said plainly: these, and not "to" or "for", can end a comment */
 function voiceStrongMark(t) { return ["1", "2", "3", "4", "one", "two", "three", "four", "tree", "free"].indexOf(t) >= 0; }
-/* a child's name said exactly (one to three words) followed by a mark, starting at j */
+/* a child's name (one to three words, sounding right) followed by a mark, starting at j.
+   At the start of a phrase, after a pause, "to" and "for" count as marks too. */
 function voiceNameMarkAt(toks, j) {
   for (let L = 1; L <= 3 && j + L < toks.length; L++) {
-    const words = toks.slice(j, j + L);
-    if (!voiceStrongMark(toks[j + L]) || words.some(w => VOICE_FILLER.indexOf(w) >= 0 || VOICE_COMMENT.indexOf(w) >= 0)) continue;
-    let set = null;
-    words.forEach(w => { const m = voiceWordMatches(w, false); set = set === null ? m : set.filter(st => m.indexOf(st) >= 0); });
-    if (set && set.length) return true;
+    const words = toks.slice(j, j + L), m = toks[j + L];
+    const isMark = voiceStrongMark(m) || (j === 0 && Object.prototype.hasOwnProperty.call(VOICE_NUM, m));
+    if (!isMark || words.some(w => VOICE_FILLER.indexOf(w) >= 0 || VOICE_COMMENT.indexOf(w) >= 0)) continue;
+    if (voiceMatchWords(words, false).length) return true;
   }
   return false;
 }
-/* where a comment that starts at i stops: "next", or the next name and mark */
+/* a phrase that is nothing but a child's name: the mark is coming in the next phrase */
+function voiceJustName(toks, i) {
+  const rest = toks.slice(i).filter(w => VOICE_FILLER.indexOf(w) < 0);
+  return i === 0 && rest.length >= 1 && rest.length <= 3 && voiceMatchWords(rest, false).length > 0;
+}
+/* where a comment that starts at i stops: "next", the next name and mark, or a name on its own */
 function voiceCommentEnd(toks, i) {
+  if (voiceJustName(toks, i)) return i;
   for (let j = i; j < toks.length; j++) if (toks[j] === "next" || voiceNameMarkAt(toks, j)) return j;
   return toks.length;
 }
@@ -242,7 +279,9 @@ function voiceTake(text) {
   const v = UI.voice;
   if (!v) return;
   v.heard = (v.heard ? v.heard + " … " : "") + String(text).trim();
-  const toks = voiceTokens(text);
+  /* a name said just before a pause waits for its mark in this phrase */
+  const toks = (v.carry || []).concat(voiceTokens(text));
+  v.carry = null;
   let name = [];
   for (let i = 0; i < toks.length;) {
     const t = toks[i];
@@ -254,7 +293,7 @@ function voiceTake(text) {
       if (i < toks.length) { v.commentKey = null; if (toks[i] === "next") i++; }
       continue;
     }
-    if (VOICE_COMMENT.indexOf(t) >= 0 && !name.length) {
+    if (VOICE_COMMENT.indexOf(t) >= 0 && !name.some(w => VOICE_FILLER.indexOf(w) < 0)) {
       const last = v.items[v.items.length - 1];
       if (last) { v.commentKey = last.key; if (last.note === undefined) last.note = ""; }
       i++; continue;
@@ -273,6 +312,9 @@ function voiceTake(text) {
     }
     i++;
   }
+  /* words left over with no mark yet: keep the last few for the next phrase ("Marcus" … "four") */
+  const left = name.filter(w => VOICE_FILLER.indexOf(w) < 0).slice(-3);
+  if (left.length && !v.commentKey && voiceMatchWords(left, true).length) v.carry = left;
 }
 /* "and Susan" was said, but "Susan" is what the teacher wants to see quoted back */
 function voiceTrim(words) { const w = words.filter(x => VOICE_FILLER.indexOf(x) < 0); return w.length ? w : words; }
@@ -334,6 +376,7 @@ function voiceRender() {
   }
 
   if (v.msg) h += '<div class="vt-note warn">' + esc(v.msg) + "</div>";
+  if (v.commentKey && v.listening) h += '<div class="tiny muted">Taking a comment. Keep going with the next name and number, or say “next”.</div>';
   if (v.heard || v.interim) h += '<div class="vt-heard">“' + esc(v.heard) + (v.interim ? ' <span class="muted">' + esc(v.interim) + "</span>" : "") + "”</div>";
 
   const chips = v.items.filter(x => x.sid && x.v);
@@ -433,7 +476,7 @@ function voiceSave() {
   });
   save();
   v.items = v.items.filter(x => !(x.sid && x.v));
-  v.heard = ""; v.commentKey = null;
+  v.heard = ""; v.commentKey = null; v.carry = null;
   toast("Saved " + ready.length + (ready.length === 1 ? " spoken mark" : " spoken marks"));
   voiceRender(); renderEnter();
 }
