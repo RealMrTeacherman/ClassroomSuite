@@ -16,6 +16,7 @@
    Comments: "Susan 3 comment showed her work" puts "Showed her work" in
    the mark's note. A comment runs on, across pauses, until a name and a
    mark are said ("Marcus 4"), a name alone after a pause, or "next".
+   "Note" starts one too, and the usual mishearings of "comment" count.
 
    Names: speech engines spell names their own way ("Finley", "Finlay",
    "Finn Lee" for Finnley), so names are compared by how they sound as well
@@ -36,8 +37,11 @@ const VOICE_NUM = {
 };
 /* numbers that are heard clearly but aren't marks */
 const VOICE_BAD = { "0": 0, zero: 0, "5": 5, five: 5, "6": 6, six: 6, "7": 7, seven: 7, "8": 8, eight: 8, "9": 9, nine: 9, "10": 10, ten: 10 };
-/* the word that starts a comment on the mark just said */
-const VOICE_COMMENT = ["comment", "comments"];
+/* the word that starts a comment on the mark just said, as engines tend to hear it,
+   and "note" for anyone who finds that easier to have heard */
+const VOICE_COMMENT = ["comment", "comments", "commented", "combat", "commit", "comet", "commend", "coment", "kommet", "comma", "note", "notes"];
+/* "comment" heard as two words: "come in", "come it", "come and" */
+const VOICE_COMMENT_SPLIT = ["in", "it", "and", "ent", "met", "mint"];
 /* how long a language download runs before the tray says more than "Downloading" */
 const VOICE_SLOW_MS = 120000;
 /* words said between a name and a number that are neither */
@@ -133,6 +137,7 @@ function voiceStart() {
   rec.continuous = true;
   rec.interimResults = true;
   if (v.mode === "available") { try { rec.processLocally = true; } catch (e) {} }
+  voiceBias(rec);
   rec.onresult = ev => {
     let interim = "";
     for (let i = ev.resultIndex; i < ev.results.length; i++) {
@@ -158,6 +163,19 @@ function voiceStart() {
   try { rec.start(); } catch (e) { v.listening = false; v.msg = "Couldn’t start the microphone."; }
   voiceRender(); renderEnter();
 }
+/* Newer Chrome lets on-device speech be told which words to expect: the
+   command words and this roster's names (first, Also called, full). Without
+   it "comment" often comes out "combat", and Finnley comes out anything. */
+function voiceBias(rec) {
+  if (typeof SpeechRecognitionPhrase !== "function" || !("phrases" in rec)) return;
+  try {
+    const words = ["comment", "next"];
+    S.students.forEach(st => {
+      [st.first].concat(akaOf(st)).concat([fullName(st)]).forEach(n => { n = String(n || "").trim(); if (n && words.indexOf(n) < 0) words.push(n); });
+    });
+    rec.phrases = words.slice(0, 200).map(w => new SpeechRecognitionPhrase(w, w === "comment" || w === "next" ? 6 : 3));
+  } catch (e) { /* a browser that has the hint but not for this language: carry on without it */ }
+}
 function voiceStop() {
   const v = UI.voice;
   if (!v) return;
@@ -178,7 +196,13 @@ function voiceTokens(text) {
   return String(text || "").toLowerCase()
     .replace(/(\d)([a-z])/g, "$1 $2").replace(/([a-z])(\d)/g, "$1 $2")
     .replace(/[^a-z0-9' ]+/g, " ").replace(/'/g, "")
-    .split(/\s+/).filter(Boolean);
+    .split(/\s+/).filter(Boolean)
+    .reduce((out, w, i, all) => {
+      /* "come in", "come it": how "comment" often arrives, so read that way wherever it is */
+      if (w === "come" && VOICE_COMMENT_SPLIT.indexOf(all[i + 1]) >= 0) { out.push("comment"); all[i + 1] = ""; }
+      else if (w) out.push(w);
+      return out;
+    }, []);
 }
 function voiceEdit(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 9;
@@ -407,7 +431,7 @@ function voiceRender() {
         '<button class="btn sm" data-vt-drop="' + x.key + '">Skip</button></div>';
     }
   });
-  if (!v.items.length && !v.heard && v.listening) h += '<div class="tiny muted">Try “Susan 3, Marcus 4.” Say “comment” after a number to add a note: “Susan 3 comment showed her work.” Nothing saves until you tap Save.</div>';
+  if (!v.items.length && !v.heard && v.listening) h += '<div class="tiny muted">Try “Susan 3, Marcus 4.” Say “comment” (or “note”) after a number to add a note: “Susan 3 comment showed her work.” Nothing saves until you tap Save.</div>';
 
   h += '<div class="vt-foot"><span class="tiny muted">' + (ready.length ? "Nothing is saved until you tap Save." : "") + '</span><span class="spacer"></span>' +
     '<button class="btn" data-vt="close">' + (v.items.length ? "Discard" : "Close") + "</button>" +
