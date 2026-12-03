@@ -51,3 +51,11 @@ initPWA();
 window.addEventListener("beforeunload", save);
 /* v158: speaking marks on Enter marks; loaded last, adds itself to the page */
 (function () { const s = document.createElement("script"); s.src = "gb-voice.js"; document.body.appendChild(s); })();
+/* v159: the calmer Enter marks, the Class grid tab and Find a student (gb-look.js).
+   It arrives after the first render, so it draws the open tab again, and
+   opens #grid if that is where the link pointed. */
+(function () {
+  const s = document.createElement("script"); s.src = "gb-look.js";
+  s.onload = () => { render(); if (location.hash.split("?")[0] === "#grid") openTabFromHash(); };
+  document.body.appendChild(s);
+})();
