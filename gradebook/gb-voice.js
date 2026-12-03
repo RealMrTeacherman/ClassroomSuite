@@ -13,6 +13,10 @@
    separate choice the teacher makes on a device that can't do it locally,
    kept per device in localStorage and never synced.
 
+   Comments: "Susan 3 comment showed her work" puts "Showed her work" in
+   the mark's note. A comment runs on, across pauses, until a name and a
+   mark are said ("Marcus 4"), or the word "next".
+
    Self-contained: it adds its own styles, and its button to the Enter marks
    roster after each render. */
 
@@ -28,6 +32,10 @@ const VOICE_NUM = {
 };
 /* numbers that are heard clearly but aren't marks */
 const VOICE_BAD = { "0": 0, zero: 0, "5": 5, five: 5, "6": 6, six: 6, "7": 7, seven: 7, "8": 8, eight: 8, "9": 9, nine: 9, "10": 10, ten: 10 };
+/* the word that starts a comment on the mark just said */
+const VOICE_COMMENT = ["comment", "comments"];
+/* how long a language download runs before the tray says more than "Downloading" */
+const VOICE_SLOW_MS = 120000;
 /* words said between a name and a number that are neither */
 const VOICE_FILLER = ["and", "gets", "got", "get", "is", "a", "an", "the", "give", "gave", "mark", "score", "um", "uh", "er", "then", "next", "okay", "ok", "so", "has"];
 
@@ -66,6 +74,7 @@ async function voiceOpen() {
   }
   v.msg = "";
   v.mode = await voiceLocalStatus();
+  if (v.mode === "downloading") voiceWatchDownload();
   if (v.mode === "available" || (v.mode !== "downloadable" && v.mode !== "downloading" && voiceCloudOK())) voiceStart();
   else voiceRender();
 }
@@ -80,12 +89,36 @@ async function voiceLocalStatus() {
 async function voiceDownload() {
   const SR = voiceSR(), v = UI.voice;
   if (!SR || typeof SR.install !== "function" || !v) return;
-  v.mode = "downloading"; voiceRender();
+  v.mode = "downloading"; v.msg = "";
+  voiceWatchDownload();
+  voiceRender();
   let ok = false;
   try { ok = await SR.install({ langs: [VOICE_LANG], processLocally: true }); } catch (e) { ok = false; }
-  v.mode = ok ? "available" : await voiceLocalStatus();
-  if (v.mode === "available") voiceStart();
-  else { v.msg = "The download didn’t finish. Check the connection and try again."; voiceRender(); }
+  if (UI.voice !== v || v.mode !== "downloading") return;     /* the watcher got there first, or the tray closed */
+  const now = ok ? "available" : await voiceLocalStatus();
+  if (now === "available") voiceDownloaded(v);
+  else if (now !== "downloading") { voiceUnwatch(v); v.mode = now; v.msg = "The download didn’t finish. Check the connection and try again."; voiceRender(); }
+}
+/* Chrome's install() can sit unresolved long after the pack has arrived, so
+   the tray also asks every few seconds, and says more once it has been a while */
+function voiceWatchDownload() {
+  const v = UI.voice;
+  if (!v || v.dlPoll) return;
+  v.dlStart = v.dlStart || Date.now();
+  v.dlPoll = setInterval(async () => {
+    if (UI.voice !== v) { voiceUnwatch(v); return; }
+    const now = await voiceLocalStatus();
+    if (now === "available") voiceDownloaded(v);
+    else if (!v.dlSlow && Date.now() - v.dlStart > VOICE_SLOW_MS) { v.dlSlow = true; voiceRender(); }
+  }, 3000);
+}
+function voiceUnwatch(v) { if (v && v.dlPoll) { clearInterval(v.dlPoll); v.dlPoll = null; } }
+function voiceDownloaded(v) {
+  voiceUnwatch(v);
+  if (UI.voice !== v || v.mode === "available") return;
+  v.mode = "available"; v.dlSlow = false; v.msg = "";
+  toast("Speech is ready on this device");
+  voiceStart();
 }
 
 function voiceStart() {
@@ -124,12 +157,13 @@ function voiceStart() {
 function voiceStop() {
   const v = UI.voice;
   if (!v) return;
-  v.listening = false; v.interim = "";
+  v.listening = false; v.interim = ""; v.commentKey = null;
   const rec = v.rec; v.rec = null;
   if (rec) { try { rec.stop(); } catch (e) {} }
   voiceRender(); renderEnter();
 }
 function voiceClose() {
+  voiceUnwatch(UI.voice);
   voiceStop();
   UI.voice = null;
   voiceRender(); renderEnter();
@@ -178,37 +212,70 @@ function voiceResolve(words) {
   const last = voiceWordMatches(ws[ws.length - 1], false);
   return last.length ? last : voiceWordMatches(ws[ws.length - 1], true);
 }
-/* one finished phrase from the engine → chips */
+/* the four marks said plainly: these, and not "to" or "for", can end a comment */
+function voiceStrongMark(t) { return ["1", "2", "3", "4", "one", "two", "three", "four", "tree", "free"].indexOf(t) >= 0; }
+/* a child's name said exactly (one to three words) followed by a mark, starting at j */
+function voiceNameMarkAt(toks, j) {
+  for (let L = 1; L <= 3 && j + L < toks.length; L++) {
+    const words = toks.slice(j, j + L);
+    if (!voiceStrongMark(toks[j + L]) || words.some(w => VOICE_FILLER.indexOf(w) >= 0 || VOICE_COMMENT.indexOf(w) >= 0)) continue;
+    let set = null;
+    words.forEach(w => { const m = voiceWordMatches(w, false); set = set === null ? m : set.filter(st => m.indexOf(st) >= 0); });
+    if (set && set.length) return true;
+  }
+  return false;
+}
+/* where a comment that starts at i stops: "next", or the next name and mark */
+function voiceCommentEnd(toks, i) {
+  for (let j = i; j < toks.length; j++) if (toks[j] === "next" || voiceNameMarkAt(toks, j)) return j;
+  return toks.length;
+}
+function voiceNoteAdd(key, words) {
+  const x = UI.voice.items.find(i => i.key === key);
+  if (!x || !words.length) return;
+  let t = words.join(" ");
+  if (!x.note) t = t.charAt(0).toUpperCase() + t.slice(1);
+  x.note = x.note ? x.note + " " + t : t;
+}
+/* one finished phrase from the engine → chips, and comments on them */
 function voiceTake(text) {
   const v = UI.voice;
   if (!v) return;
   v.heard = (v.heard ? v.heard + " … " : "") + String(text).trim();
-  voiceParse(voiceTokens(text)).forEach(it => voiceAdd(it));
-}
-/* "and Susan" was said, but "Susan" is what the teacher wants to see quoted back */
-function voiceTrim(words) { const w = words.filter(x => VOICE_FILLER.indexOf(x) < 0); return w.length ? w : words; }
-function voiceParse(toks) {
-  const out = [];
+  const toks = voiceTokens(text);
   let name = [];
-  toks.forEach(t => {
+  for (let i = 0; i < toks.length;) {
+    const t = toks[i];
+    /* inside a comment, which may have begun in an earlier phrase */
+    if (v.commentKey) {
+      const end = voiceCommentEnd(toks, i);
+      voiceNoteAdd(v.commentKey, toks.slice(i, end));
+      i = end;
+      if (i < toks.length) { v.commentKey = null; if (toks[i] === "next") i++; }
+      continue;
+    }
+    if (VOICE_COMMENT.indexOf(t) >= 0 && !name.length) {
+      const last = v.items[v.items.length - 1];
+      if (last) { v.commentKey = last.key; if (last.note === undefined) last.note = ""; }
+      i++; continue;
+    }
     const isMark = Object.prototype.hasOwnProperty.call(VOICE_NUM, t);
     const isBad = Object.prototype.hasOwnProperty.call(VOICE_BAD, t);
     /* "to" and "for" are only marks when a name came first */
     if (isMark && (name.length || /\d/.test(t) || ["one", "two", "three", "four"].indexOf(t) >= 0)) {
-      if (name.length) out.push({ words: name, v: VOICE_NUM[t], said: voiceTrim(name).join(" ") + " " + t });
+      if (name.length) voiceAdd({ v: VOICE_NUM[t], said: voiceTrim(name).join(" ") + " " + t, cands: voiceResolve(name) });
       name = [];
     } else if (isBad) {
-      if (name.length) out.push({ words: name, v: null, bad: VOICE_BAD[t], said: voiceTrim(name).join(" ") + " " + t });
+      if (name.length) voiceAdd({ v: null, bad: VOICE_BAD[t], said: voiceTrim(name).join(" ") + " " + t, cands: voiceResolve(name) });
       name = [];
-    } else {
+    } else if (t !== "next") {
       name.push(t);
     }
-  });
-  return out.map(it => {
-    const cands = voiceResolve(it.words);
-    return { said: it.said, v: it.v, bad: it.bad, cands: cands };
-  });
+    i++;
+  }
 }
+/* "and Susan" was said, but "Susan" is what the teacher wants to see quoted back */
+function voiceTrim(words) { const w = words.filter(x => VOICE_FILLER.indexOf(x) < 0); return w.length ? w : words; }
 function voiceAdd(it) {
   const v = UI.voice;
   const one = it.cands.length === 1 ? it.cands[0] : null;
@@ -222,6 +289,8 @@ function voiceAdd(it) {
     cands: it.cands.map(st => st.id),
     bad: it.bad
   });
+  /* a comment on the last mark ends when the next one is said */
+  v.commentKey = null;
 }
 
 /* ---------- the tray ---------- */
@@ -248,10 +317,14 @@ function voiceRender() {
       : (v.mode === "available" || (voiceCloudOK() && v.mode !== "downloadable") ? '<button class="btn sm" data-vt="start">Listen</button>' : "")) +
     "</div>";
 
-  if (v.mode === "downloadable" || v.mode === "downloading") {
-    h += '<div class="vt-note">Speech can be recognised right here on this device, so names and marks never leave it. That needs a one-time download.' +
+  if (v.mode === "downloading" && v.dlSlow) {
+    h += '<div class="vt-note">Still downloading. On school Wi-Fi this can take several minutes. You can close this and keep grading: the download carries on in Chrome, and Speak marks starts listening once it’s done.' +
+      '<div class="tiny muted" style="margin-top:6px">Over 15 minutes usually means the network or a school policy is blocking it. Try once on home Wi-Fi.</div>' +
+      '<div class="row" style="margin-top:8px;gap:8px"><button class="btn" data-vt="close">Close for now</button></div></div>';
+  } else if (v.mode === "downloadable" || v.mode === "downloading") {
+    h += '<div class="vt-note">Speech can be recognised right here on this device, so names and marks never leave it. That needs a one-time download of about 50–100 MB.' +
       '<div class="row" style="margin-top:8px;gap:8px"><button class="btn primary" data-vt="install"' + (v.mode === "downloading" ? " disabled" : "") + ">" +
-      (v.mode === "downloading" ? "Downloading…" : "Download speech for this device") + "</button></div></div>";
+      (v.mode === "downloading" ? "Downloading… usually a few minutes" : "Download speech for this device") + "</button></div></div>";
   } else if (v.mode !== "available" && !voiceCloudOK()) {
     h += '<div class="vt-note">This browser can’t recognise speech on the device. It can use its online service instead, which sends what you say, student names included, to ' +
       esc(/Apple/.test(navigator.vendor || "") ? "Apple" : "Google") + ".<div class=\"row\" style=\"margin-top:8px;gap:8px\">" +
@@ -270,10 +343,12 @@ function voiceRender() {
       const toks = voiceTokens(x.said), said = toks.slice(0, -1).filter(w => VOICE_FILLER.indexOf(w) < 0);
       const own = st ? [st.first, st.last].concat(akaOf(st)).map(normName) : [];
       const plain = said.every(w => own.indexOf(normName(w)) >= 0) && ["1", "2", "3", "4", "one", "two", "three", "four"].indexOf(toks[toks.length - 1]) >= 0;
-      return '<span class="vt-chip"><span>' + esc(fullName(st)) + "</span>" +
+      return '<span class="vt-chip' + (x.note !== undefined ? " has-note" : "") + '"><span>' + esc(fullName(st)) + "</span>" +
         (plain ? "" : ' <span class="tiny muted">heard “' + esc(x.said) + "”</span>") +
         '<button class="vt-num v' + x.v + '" data-vt-cycle="' + x.key + '" aria-label="' + esc(fullName(st)) + ", mark " + x.v + '. Tap to change">' + x.v + "</button>" +
-        '<button class="vt-x" data-vt-drop="' + x.key + '" aria-label="Remove ' + esc(fullName(st)) + '">×</button></span>';
+        '<button class="vt-x" data-vt-drop="' + x.key + '" aria-label="Remove ' + esc(fullName(st)) + '">×</button>' +
+        (x.note !== undefined ? '<input class="vt-note-in" data-vt-note="' + x.key + '" value="' + esc(x.note) + '" aria-label="Comment for ' + esc(fullName(st)) + '"' + (v.commentKey === x.key ? ' placeholder="Listening for the comment…"' : ' placeholder="Comment"') + ">" : "") +
+        "</span>";
     }).join("") + "</div>";
   }
   v.items.filter(x => !(x.sid && x.v)).forEach(x => {
@@ -289,7 +364,7 @@ function voiceRender() {
         '<button class="btn sm" data-vt-drop="' + x.key + '">Skip</button></div>';
     }
   });
-  if (!v.items.length && !v.heard && v.listening) h += '<div class="tiny muted">Try “Susan 3, Marcus 4.” Nothing saves until you tap Save.</div>';
+  if (!v.items.length && !v.heard && v.listening) h += '<div class="tiny muted">Try “Susan 3, Marcus 4.” Say “comment” after a number to add a note: “Susan 3 comment showed her work.” Nothing saves until you tap Save.</div>';
 
   h += '<div class="vt-foot"><span class="tiny muted">' + (ready.length ? "Nothing is saved until you tap Save." : "") + '</span><span class="spacer"></span>' +
     '<button class="btn" data-vt="close">' + (v.items.length ? "Discard" : "Close") + "</button>" +
@@ -310,6 +385,10 @@ function voiceRender() {
   });
   tray.querySelectorAll("[data-vt-cycle]").forEach(b => {
     b.onclick = () => { const x = v.items.find(i => i.key === b.dataset.vtCycle); if (x) { x.v = x.v % 4 + 1; voiceRender(); } };
+  });
+  tray.querySelectorAll("[data-vt-note]").forEach(inp => {
+    inp.oninput = () => { const x = v.items.find(i => i.key === inp.dataset.vtNote); if (x) x.note = inp.value; };
+    inp.onfocus = () => { v.commentKey = null; };
   });
   tray.querySelectorAll("[data-vt-drop]").forEach(b => {
     b.onclick = () => { v.items = v.items.filter(i => i.key !== b.dataset.vtDrop); voiceRender(); };
@@ -342,14 +421,19 @@ function voiceSave() {
       prev: i >= 0 ? Object.assign({}, S.scores[i]) : null,
       miss: S.missing.filter(m => m.sid === x.sid && m.std === v.code && m.date === v.date && sameCtx(m, v.ctx)).map(m => Object.assign({}, m)) });
     if (UI.undo.length > 50) UI.undo.shift();
-    if (i >= 0) { S.scores[i].v = x.v; S.scores[i].ctx = v.ctx; }
-    else S.scores.push({ id: uid(), sid: x.sid, std: v.code, v: x.v, date: v.date, note: "", ctx: v.ctx });
-    UI.log.push(fullName(st) + " — " + v.code + " = " + x.v + " (spoken)");
+    const note = String(x.note || "").trim();
+    if (i >= 0) {
+      S.scores[i].v = x.v; S.scores[i].ctx = v.ctx;
+      /* a comment adds to a note already there rather than replacing it */
+      if (note) { const was = String(S.scores[i].note || "").trim(); S.scores[i].note = was && was !== note ? was + "; " + note : note; }
+    }
+    else S.scores.push({ id: uid(), sid: x.sid, std: v.code, v: x.v, date: v.date, note: note, ctx: v.ctx });
+    UI.log.push(fullName(st) + " — " + v.code + " = " + x.v + (note ? " “" + note + "”" : "") + " (spoken)");
     clearMissingOnScore(x.sid, v.code, v.date, v.ctx);
   });
   save();
   v.items = v.items.filter(x => !(x.sid && x.v));
-  v.heard = "";
+  v.heard = ""; v.commentKey = null;
   toast("Saved " + ready.length + (ready.length === 1 ? " spoken mark" : " spoken marks"));
   voiceRender(); renderEnter();
 }
@@ -371,12 +455,14 @@ function voiceSave() {
     "#voice-tray .vt-heard{font-style:italic;color:var(--ink-2);background:var(--shell-top,#F6F8F9);border-radius:8px;padding:8px 12px;font-size:14.5px}",
     "#voice-tray .vt-note{background:var(--accent-soft);border-radius:10px;padding:10px 14px;font-size:14px}",
     "#voice-tray .vt-note.warn,#voice-tray .vt-ask{background:var(--s2-bg);border-radius:10px;padding:8px 12px;font-size:14px}",
-    "#voice-tray .vt-chips{display:flex;flex-wrap:wrap;gap:8px}",
+    "#voice-tray .vt-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}",
     "#voice-tray .vt-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-strong);border-radius:24px;padding:4px 4px 4px 14px;font-size:14.5px;font-weight:500}",
     "#voice-tray .vt-num{width:34px;height:34px;border-radius:17px;border:0;color:#fff;font-weight:650;font-size:15px}",
     "#voice-tray .vt-num.v1{background:var(--s1)}#voice-tray .vt-num.v2{background:var(--s2)}#voice-tray .vt-num.v3{background:var(--s3)}#voice-tray .vt-num.v4{background:var(--s4)}",
     "#voice-tray .vt-x{width:34px;height:34px;border-radius:17px;border:0;background:transparent;color:var(--ink-3);font-size:20px}",
-    "#voice-tray .vt-x:hover{background:var(--s1-bg);color:var(--s1)}"
+    "#voice-tray .vt-x:hover{background:var(--s1-bg);color:var(--s1)}",
+    "#voice-tray .vt-chip.has-note{flex-wrap:wrap;border-radius:14px;padding:6px 6px 8px 14px;max-width:100%}",
+    "#voice-tray .vt-note-in{flex:1 1 100%;min-width:0;border:1px solid var(--line-strong);border-radius:8px;padding:6px 10px;font:inherit;font-size:14px;font-weight:400;color:var(--ink)}"
   ].join("\n");
   document.head.appendChild(css);
   /* after each render of Enter marks, the mic goes beside "Log the rest as
