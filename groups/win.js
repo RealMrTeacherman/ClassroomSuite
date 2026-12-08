@@ -312,9 +312,8 @@
   }
 
   /* ================= the slide, live on a display ================= */
-  function isDisplay() {
-    try { var c = JSON.parse(localStorage.getItem(HUB_KEY) || "null"); return !!(c && c.readonly); } catch (e) { return false; }
-  }
+  /* v165: no device is read-only any more */
+  function isDisplay() { return false; }
   function strHash(t) {
     var h = 5381;
     for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;

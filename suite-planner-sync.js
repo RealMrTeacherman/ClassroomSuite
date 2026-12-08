@@ -33,14 +33,13 @@
    - The WIN summary (win.js) carries this class's matches by id, with the
      teachers' names and rooms (his call); the newest `at` wins.
 
-   A DISPLAY (the school computer that projects) signs in as the display
-   user: it never writes the planner, the WIN summary or materials, and
-   since v142 arranges the boards like any device (rules: the display writes
-   suite/boards only; its first round takes the store's as it is). It
-   listens, with
-   a safety round every few minutes while on screen. Sign-in is a Firebase
-   email and password, not a Google account; tools/firestore.rules lets the
-   display's account read, and write only suite/boards. The SDK is vendored
+   v165: there is no read-only DISPLAY any more. The school computer that
+   projects may still sign in as its own Firebase user, but it changes the
+   planner, the boards, the WIN summary and lesson materials like any device;
+   tools/firestore.rules lets each listed account read and write all of
+   suite/. A device still holding the old `readonly` setting has it removed
+   on load. Sign-in is a Firebase email and password, not a Google account.
+   The SDK is vendored
    (vendor/firebase/, Apache-2.0) and loads only on a device set up for it.
    Everything Firebase-specific is the FB object below.
 
@@ -76,12 +75,15 @@
       if (!c || typeof c !== "object") return null;
       
       if (c.token && !c.fb) { localStorage.removeItem(CONF_KEY); return null; }
+      /* v165: the read-only display is gone; the old setting is dropped */
+      if (c.readonly) { delete c.readonly; saveConf(c); }
       return c;
     } catch (e) { return null; }
   }
   function saveConf(c) { try { localStorage.setItem(CONF_KEY, JSON.stringify(c)); } catch (e) { } }
   function configured() { var c = conf(); return !!(c && c.fb && c.fb.projectId && c.email); }
-  function display() { var c = conf(); return !!(c && c.readonly); }
+  /* v165: every device edits everything; kept so older callers read false */
+  function display() { return false; }
   
   function boardsOn() { return configured(); }
   function noteConf(patch) { var c = conf(); if (!c) return; Object.keys(patch).forEach(function (k) { c[k] = patch[k]; }); saveConf(c); }
@@ -798,14 +800,13 @@
   else window.addEventListener("load", start);
 
   /* ---------- connecting, and turning it off ---------- */
-  function connectFirebase(configText, email, password, readonly) {
+  function connectFirebase(configText, email, password) {
     var fb = parseFirebaseConfig(configText);
     email = String(email || "").trim();
     if (!fb) return Promise.reject(err("fbconfig"));
     if (!email || !password) return Promise.reject(err("fbcreds"));
     var was = conf();
     var c = { fb: fb, email: email };
-    if (readonly) c.readonly = true;
     if (FB.app && (!was || !was.fb || was.fb.projectId !== fb.projectId)) { FB.signOut(); try { FB.app.delete(); } catch (e) { } FB.app = null; }
     saveConf(c);
     if (!was || !was.fb || was.fb.projectId !== fb.projectId) { base = {}; L.idbSet(BASE_IDB, {}); bbase = {}; L.idbSet(BBASE_IDB, {}); }
@@ -848,7 +849,7 @@
     fbslow: "Firebase says too many tries. Wait a few minutes, then try again.",
     fbnet: "Couldn\u2019t reach Firebase. Check this computer is online; on a school computer, the network may block Firebase (see chrome://policy, URLBlocklist).",
     fbsignin: "Signed out of Firebase on this device. Turn off on this device, then connect again.",
-    fbdenied: "Firebase refused. Check the security rules are published, with this account\u2019s user ID in them.",
+    fbdenied: "Firebase refused. Publish the current security rules (tools/firestore.rules, v165) in the Firebase console, with this account\u2019s user ID in them, then Sync now.",
     nocode: "Couldn\u2019t load Firebase\u2019s code. Reload the page.",
     badboards: "The boards in Firebase aren\u2019t a boards file, so nothing was changed.",
     off: "Connect planner sync first."
@@ -883,8 +884,6 @@
     if (bstate === "off") return "On";
     /* "On" alone, with nothing ever sent, read as working (it misled) */
     if (bstate === "idle" && display() && bempty) return "On, but nothing has been sent yet. Arrange a board here, or on the Mac or phone.";
-    /* a project still on the old rules refuses the display's moves */
-    if (bstate === "fbdenied" && display()) return "Firebase won\u2019t take this computer\u2019s changes to the boards yet. Publish the current security rules (tools/firestore.rules, v142) in the Firebase console, then Sync now. Until then, moves made here stay on this computer only.";
     if (bstate === "idle") return "On \u00b7 live: changes here and on your other devices go out in seconds";
     if (bstate === "held") return heldText(bhold, "board");
     return MESSAGES[bstate] || "Couldn\u2019t reach Firebase (" + (bdetail || bstate) + "). It tries again shortly.";
@@ -983,20 +982,16 @@
       if (built) j1.value = JSON.stringify(built);
       else box.appendChild(f1);
       box.appendChild(f2); box.appendChild(f3);
-      var f4 = el("label", "hubcheck"), j4 = el("input");
-      j4.type = "checkbox"; j4.id = "fbdisplay";
-      f4.appendChild(j4); f4.appendChild(document.createTextNode("This computer only displays (sign in as the display user)"));
-      box.appendChild(f4);
       box.appendChild(el("i", "", (built ? "" : "The config is in your Firebase project\u2019s settings, under Your apps. ") +
         "Sign in with the user you made for this device. Bring a second device up to date first (Restore a backup from the first device), so its first round starts from the same plans."));
       if (msg) box.appendChild(el("div", "hubmsg", msg));
       box.appendChild(button("Connect", function () {
         var go = this; go.disabled = true;
-        var keep = { c: j1.value, e: j2.value, d: j4.checked };
-        connectFirebase(j1.value, j2.value, j3.value, j4.checked).then(function () { open(); }, function (e) {
+        var keep = { c: j1.value, e: j2.value };
+        connectFirebase(j1.value, j2.value, j3.value).then(function () { open(); }, function (e) {
           open(MESSAGES[e && e.code] || "Couldn\u2019t connect: " + (e && e.message || e));
-          var a1 = document.getElementById("fbconfig"), a2 = document.getElementById("fbemail"), a4 = document.getElementById("fbdisplay");
-          if (a1 && otherProject) a1.value = keep.c; if (a2) a2.value = keep.e; if (a4) a4.checked = keep.d;
+          var a1 = document.getElementById("fbconfig"), a2 = document.getElementById("fbemail");
+          if (a1 && otherProject) a1.value = keep.c; if (a2) a2.value = keep.e;
         });
       }, "hubgo"));
       if (built) box.appendChild(button("Use a different Firebase project", function () { otherProject = true; open(); }));

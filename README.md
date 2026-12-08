@@ -61,10 +61,10 @@ undone. Keep a recent one somewhere safe.
 Firebase email and password. The planner, the math board, the reading cards,
 the Walk to WIN slides and lesson files reach your other devices within
 seconds; the boards carry children by id only, and everything typed is checked
-for a child's name before it leaves the device. A computer that projects signs
-in as the display user: it can arrange the math board and reading groups
-(changes go both ways in seconds) but never changes the planner. Security rules:
-`tools/firestore.rules`.
+for a child's name before it leaves the device. Every computer, the one that
+projects included, can change the planner, the boards, the Walk to WIN slides
+and lesson files (since v165 there is no view-only display). Security rules:
+`tools/firestore.rules`: put each sign-in's user ID in it and publish it.
 
 Merges are three-way: whichever device actually changed a thing wins. **Back
 up anyway** (Setup → *Save a backup file*): a mistake syncs too.

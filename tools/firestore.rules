@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// Classroom Suite: Firestore security rules (v165)
+//
+// Every device signs in with a Firebase email and password, and every
+// account listed below can read and change everything the suite keeps:
+//   suite/planner    the planner
+//   suite/boards     the math board, reading groups and Walk to WIN slides
+//   suite/materials  the lesson files-and-links index
+//   suite/mf_*       the lesson files themselves, in chunks
+// There is no view-only display any more: the computer that projects edits
+// like any other.
+//
+// To publish:
+//   1. Firebase console > Authentication > Users: copy the "User UID" of each
+//      sign-in you use (your own, and the display's if it has its own).
+//   2. Paste them into editors() below, in quotes, separated by commas.
+//   3. Firestore Database > Rules: replace everything with this file, Publish.
+//   4. On each computer: Sync > Planner sync > Sync now.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function editors() {
+      return [
+        'PASTE-YOUR-OWN-USER-UID-HERE',
+        'PASTE-THE-DISPLAY-USER-UID-HERE'
+      ];
+    }
+
+    function isEditor() {
+      return request.auth != null && request.auth.uid in editors();
+    }
+
+    match /suite/{doc} {
+      allow read, write: if isEditor();
+    }
+
+    // Everything else stays closed.
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
