@@ -155,6 +155,14 @@
   .drawer{display:none;background:var(--card);border:2px solid var(--rule);border-radius:16px;padding:clamp(10px,1.2vw,18px);
     max-height:60vh;overflow:auto;font-family:var(--suite-sans,system-ui,sans-serif)}
   .drawer.open{display:block}
+  /* Setup open: the page scrolls instead of the board squeezing to fit one
+     screen. On a short window (a 1080p laptop at Windows' 125-150% scaling
+     leaves Chrome ~600-730px) the 60vh drawer left the board 120-170px, the
+     group names cut in half, and Setup itself a small box to scroll. Now
+     Setup shows in full and the board below keeps a readable height. */
+  .board:has(.drawer.open){height:auto}
+  .board:has(.drawer.open) .drawer{max-height:none;overflow:visible}
+  .board:has(.drawer.open) .grid{flex:none;height:max(420px,calc(100vh - 150px))}
   .drawer h2{font-size:1rem;margin:16px 0 8px;font-weight:700}
   .drawer h2:first-child{margin-top:0}
   .fields{display:flex;flex-wrap:wrap;gap:10px}

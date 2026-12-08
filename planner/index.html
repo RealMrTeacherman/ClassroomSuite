@@ -1027,9 +1027,13 @@ function renderToday(){
    the day: every block (tap one to go to it), then the day notes and the
    save buttons, moved there from the page (moved, so their handlers stay).
    Narrower screens never run this, so they keep the page exactly as it was.
+   It needs height too: the notes and buttons take ~375px before the list
+   gets any, so a short window (a 1080p laptop at Windows' 125-150% scaling
+   leaves Chrome ~600-650px) showed two clipped rows and pushed Save under
+   the floating switcher. Under 700px tall the page stays one column.
    Skip switches "taught" off, and every lesson starts taught, so a tick only
    shows once the day is saved. */
-const SIDE_MQ = '(min-width:1100px)';
+const SIDE_MQ = '(min-width:1100px) and (min-height:700px)';
 function sideWide(){ return !!(window.matchMedia && matchMedia(SIDE_MQ).matches); }
 function agendaHTML(){
   const blocks = blocksFor(cursor);
