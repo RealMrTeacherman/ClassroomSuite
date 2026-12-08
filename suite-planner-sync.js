@@ -695,21 +695,15 @@
           try { boardChanged = boardChanged.concat(L.apply({ keys: put, updatedAt: new Date().toISOString() })); }
           finally { applying = false; }
         }
-        /* the WIN summary. A display shows the store's; an editing
-           device sends its own when it is the newer one. */
+        /* the WIN summary. v164: every device, the display too, sends its
+           own when it is the newer one, and takes the store's when that is */
         var myLive = localStorage.getItem(LIVE_KEY), when = function (j) { var o = parse(j); return o && typeof o.at === "string" ? o.at : ""; };
-        var sendLive;
-        if (display()) {
-          if (remoteLive !== undefined && remoteLive !== myLive) {
-            applying = true;
-            try { localStorage.setItem(LIVE_KEY, remoteLive); boardChanged.push(LIVE_KEY); } finally { applying = false; }
-          }
-          /* the display never sends a WIN summary of its own: the store's goes back as it was */
-          sendLive = remoteLive;
-        } else {
-          var mineOk = myLive != null && !!parse(myLive);
-          /* sent when there is none there yet, or when this one is newer */
-          sendLive = mineOk && (remoteLive === undefined || when(myLive) > when(remoteLive)) ? myLive : remoteLive;
+        var mineOk = myLive != null && !!parse(myLive);
+        /* sent when there is none there yet, or when this one is newer */
+        var sendLive = mineOk && (remoteLive === undefined || when(myLive) > when(remoteLive)) ? myLive : remoteLive;
+        if (sendLive !== undefined && sendLive !== myLive) {
+          applying = true;
+          try { localStorage.setItem(LIVE_KEY, sendLive); boardChanged.push(LIVE_KEY); } finally { applying = false; }
         }
         var held = parse(sendLive || remoteLive || "null");
         winRemote = held ? { at: held.at, from: held.from || "" } : null;
@@ -875,9 +869,8 @@
     var st = SW.liveStatus(), out = [];
     if (st.error) out.push("Walk to WIN: " + st.error + ".");
     if (display()) {
-      if (!winRemote) out.push("Walk to WIN: Firebase has no WIN slides yet. Open Small groups \u2192 Walk to WIN on your Mac once.");
-      else out.push("Walk to WIN slides as of " + clock(winRemote.at) + (winRemote.from ? ", from " + winRemote.from : "") + ".");
-      if (winRemote && st.drawing !== "summary") out.push("But this page is drawing this computer\u2019s own lists. Reload the page, wait a few seconds, and reload again.");
+      if (!winRemote) out.push("Walk to WIN: Firebase has no WIN slides yet. Open Small groups \u2192 Walk to WIN here or on another device once.");
+      else out.push("Walk to WIN slides as of " + clock(winRemote.at) + (winRemote.from ? ", from " + winRemote.from : "") + ". Changes made here go out too.");
     } else if (!st.error) {
       if (!st.lists) out.push("Walk to WIN: no summary on this device yet. Open Small groups \u2192 Walk to WIN once.");
       else out.push("Walk to WIN changed here " + clock(st.at) + "; Firebase has " +
@@ -1031,7 +1024,7 @@
       /* the projected boards */
       box.appendChild(el("div", "hubhead", "Boards and Walk to WIN slides"));
       box.appendChild(el("i", "", display()
-        ? "The math board and reading groups can be arranged here as on any device, and changes go both ways in seconds, by student id only; names come from this computer\u2019s own gradebook copy. The Walk to WIN slides come from your Mac (their lists name other classes\u2019 children, so they never go to Firebase)."
+        ? "The math board, reading groups and Walk to WIN slides can be changed here as on any device, and changes go both ways in seconds, by student id only; names come from this computer\u2019s own gradebook copy. The pasted WIN lists themselves stay on each computer (they name other classes\u2019 children), so the newest computer\u2019s slides are the ones shown."
         : "Keeps the math board, reading cards and Walk to WIN slides in step too, by student id only. Children\u2019s names, visiting children and the pasted WIN lists stay off Firebase; the WIN cards\u2019 teacher names and rooms go. Nothing goes while typed text names a student."));
       box.appendChild(el("div", "hubstatus", boardsStatus()));
       if (boardsOn()) winLines().forEach(function (t) { box.appendChild(el("div", "hubstatus", t)); });   /* v103 */
