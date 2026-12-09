@@ -5,7 +5,7 @@
    subfolder such as user.github.io/classroom/, or anywhere else, with no
    edits. Registering "../sw.js" from an app directory gives this worker a
    scope of the suite root, which needs no special response header. */
-const CACHE = "classroom-suite-v165-alledit02";
+const CACHE = "classroom-suite-v166-swap01";
 
 const SHELL = [
   "./",
@@ -25,6 +25,7 @@ const SHELL = [
   "gradebook/gb-roster.js",
   "gradebook/gb-bridges.js",
   "gradebook/gb-assign.js",
+  "gradebook/gb-swap.js",
   "gradebook/gb-voice.js",
   "gradebook/gb-look.js",
   "gradebook/gb-boot.js",

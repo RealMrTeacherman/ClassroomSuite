@@ -470,7 +470,7 @@ function renderSelectors(){
   const s=$("#selStudent"), prevS=s.value;
   /* the class list is the gradebook's; a sample student left
      from before is not offered */
-  const kids=DB.students.filter(st=>!st.demo);
+  const kids=DB.students.filter(st=>!st.demo && !st.left);   /* v166: left the class */
   s.innerHTML = kids.length
     ? kids.map(st=>`<option value="${st.id}">${esc(lastFirst(st.name))}</option>`).join("")
     : `<option value="">No students yet: open the gradebook once</option>`;
@@ -547,7 +547,7 @@ function setPhase(p){
   const pass=$("#passage");
   pass.classList.toggle("locked", p==="idle");
   document.body.classList.toggle("marking", p==="running"||p==="done");
-  $("#btnStart").disabled = (p==="running") || !DB.students.some(st=>!st.demo) || !currentPassage();
+  $("#btnStart").disabled = (p==="running") || !DB.students.some(st=>!st.demo && !st.left) || !currentPassage();
   $("#btnFinished").disabled = (p!=="running");
   /* "Started over" stays after time is up, for a restart that wasn't
      tapped while the student read (lateRestart) */
@@ -557,7 +557,7 @@ function setPhase(p){
   $("#btnStart").textContent = (p==="done"||p==="stopmark") ? "Start a new check" : "Start reading";
   const n=S.lap+1;
   const cue=$("#cue"); cue.classList.remove("act");
-  if(p==="idle") cue.textContent = DB.students.some(st=>!st.demo) ? "Pick a student and passage, then start the timer." : "No class list yet: add your students in the gradebook's Setup tab.";
+  if(p==="idle") cue.textContent = DB.students.some(st=>!st.demo && !st.left) ? "Pick a student and passage, then start the timer." : "No class list yet: add your students in the gradebook's Setup tab.";
   if(p==="running") cue.textContent = (S.laps.length>1 ? `Pass ${n}. ` : "") + "Tap each word the student misses. Tap twice if they self-correct. If they reach the end and start over, tap “Started over”.";
   if(p==="stopmark"){ cue.textContent = `Time. Tap the last word the student read${S.laps.length>1?` on pass ${n}`:""}.` + (S.laps.length>1 ? "" : " If they started over and you didn’t tap it, tap “Started over” first."); cue.classList.add("act"); }
   if(p==="done") cue.textContent = "Tap words to adjust marks, or tap “Change last word” below.";
@@ -1092,7 +1092,7 @@ function closeMove(){ if(!moveBack) return; const f=moveBack._from; moveBack.rem
 function openMove(recId, fromEl){
   closeMove();
   const rec=DB.records.find(r=>r.id===recId); if(!rec) return;
-  const others=DB.students.filter(s=>!s.demo && s.id!==rec.studentId);
+  const others=DB.students.filter(s=>!s.demo && !s.left && s.id!==rec.studentId);
   const from=nameOf(rec.studentId);
   /* say what travels with it only when there is something */
   const has=k=>{ try{ const c=JSON.parse(localStorage.getItem(k)||"null"); return !!(c&&c.records&&c.records[recId]!=null); }catch(e){ return false; } };

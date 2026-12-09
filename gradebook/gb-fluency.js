@@ -122,10 +122,14 @@ function orfStudentToLocal(orfSid, db) {
    if the ORF page is open, and it reads storage fresh each time here, so
    nothing is held that could go stale. Writes only when something changed. */
 let rosterPushedSig = null;
+/* v166: who left counts too, so leaving or coming back is pushed */
+function rosterSig() {
+  return JSON.stringify([S.students.map(x => [x.id, x.first, x.last, !!x.eld]), (S.departed || []).map(x => x.id)]);
+}
 function orfRosterName(st) { return fullName(st); }
 function pushRosterToOrf(force) {
   if (!S.students.length) return 0;
-  const sig = JSON.stringify(S.students.map(x => [x.id, x.first, x.last, !!x.eld]));
+  const sig = rosterSig();
   if (!force && sig === rosterPushedSig) return 0;
   let raw = null;
   try { raw = localStorage.getItem(ORF_KEY); } catch (e) { return 0; }
@@ -159,14 +163,25 @@ function pushRosterToOrf(force) {
         spare.forEach(o => { delete S.orfLink[o.id]; });
         renamed++;
       }
-    } else if (mine.length === 1 && mine[0].name !== want) {
+    }
+    /* v166: back on the roster after leaving the class */
+    mine.forEach(o => { if (o.left) { delete o.left; renamed++; } });
+    if (mine.length === 1 && mine[0].name !== want) {
       /* a tag typed there becomes the roster's flag before it is dropped */
       if (!st.eld && window.SuiteOrf && window.SuiteOrf.stripEld(mine[0].name).eld) st.eld = true;
       mine[0].name = orfRosterName(st);
       renamed++;
     }
   });
-  rosterPushedSig = JSON.stringify(S.students.map(x => [x.id, x.first, x.last, !!x.eld]));
+  /* v166: a child who left keeps their ORF entry and checks, flagged
+     `left` so the ORF tool's picker and to-do list pass them by */
+  (S.departed || []).forEach(d => {
+    db.students.forEach(o => {
+      if (!o || o.left || o.demo) return;
+      if (o.id === "gb:" + d.id || S.orfLink[o.id] === d.id) { o.left = true; renamed++; }
+    });
+  });
+  rosterPushedSig = rosterSig();
   if (added || renamed) {
     try { localStorage.setItem(ORF_KEY, JSON.stringify(db)); }
     catch (e) { return 0; }
@@ -273,10 +288,13 @@ function syncFromOrf(silent) {
   const live = new Set();
   /* the tool's sample class does not count as readings */
   const demo = new Set((db.students || []).filter(o => o && o.demo).map(o => o.id));
+  /* v166: a child who left the class: their checks are kept with them */
+  const left = new Set((db.students || []).filter(o => o && o.left).map(o => o.id));
   let real = 0;
   db.records.forEach(rec => {
     if (rec && rec.id) live.add(rec.id);
     if (rec && !demo.has(rec.studentId)) real++;
+    if (rec && left.has(rec.studentId) && !S.orf.some(r => r.srcId === rec.id)) return;
     const had = S.orf.find(r => r.srcId === rec.id);
     if (had) {
       let changed = false;

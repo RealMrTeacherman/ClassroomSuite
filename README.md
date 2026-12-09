@@ -48,6 +48,17 @@ once, as one app, at the suite root. On iOS each home-screen app keeps its
 own storage, so a new icon means removing and re-adding the app: back up
 first. Installing is a convenience: everything works in a bookmarked tab too.
 
+## When a student leaves and another joins
+
+Gradebook → Setup → Roster → **Swap** on the child who left. Type the new
+child's name (and student ID, ELD if it applies) and press Swap. The new
+child goes on the roster and, unless you untick the box, takes the old one's
+spot on the math board and in every unit's reading groups. The child who
+left is not erased: they and their marks, iReady, readings and missing work
+move to **Left the class** on Setup, off every list, board and the ORF
+picker, and **Bring back** returns all of it. Leave the name boxes empty to
+move a child to Left the class with no one new. (v166, `gradebook/gb-swap.js`)
+
 ## Moving your data
 
 Everything saves on the device as you work.

@@ -87,10 +87,14 @@ function renderSetup() {
         '<td><input type="text" data-sf="aka" data-id="' + s.id + '" value="' + esc(akaOf(s).join(", ")) + '" placeholder="e.g. ' + esc(nickHint(s)) + '" aria-label="Also called" style="width:110px"></td>' +
         '<td><input type="text" data-sf="sid" data-id="' + s.id + '" value="' + esc(s.sid || "") + '" style="width:110px"></td>' +
         '<td class="c"><input type="checkbox" data-sf="eld" data-id="' + s.id + '"' + (s.eld ? " checked" : "") + "></td>" +
-        '<td class="c"><button class="btn sm danger" onclick="removeStudent(\'' + s.id + '\')">Remove</button></td></tr>').join("") +
+        '<td class="c" style="white-space:nowrap"><button class="btn sm" onclick="openSwap(\'' + s.id + '\')">Swap</button> ' +
+        '<button class="btn sm danger" onclick="removeStudent(\'' + s.id + '\')">Remove</button></td></tr>').join("") +
       "</tbody></table>";
   }
   html += "</div>";
+
+  /* v166: children who left, with their records (gb-swap.js) */
+  if (typeof departedCardHTML === "function") html += departedCardHTML();
 
   html += duplicatesCardHTML();
 

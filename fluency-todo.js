@@ -94,7 +94,8 @@
   var box = null, open = false;
   try { open = localStorage.getItem(OPEN_KEY) === "1"; } catch (e) { }
 
-  function kids(db) { return (db.students || []).filter(function (s) { return !s.demo; }); }
+  /* v166: a child flagged `left` (they left the class) needs no reading */
+  function kids(db) { return (db.students || []).filter(function (s) { return !s.demo && !s.left; }); }
 
   function render() {
     var sel = $("#selStudent"), pSel = $("#selPassage");

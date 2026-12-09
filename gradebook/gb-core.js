@@ -342,6 +342,8 @@ function hydrate(p) {
   out.settings.orfSeason = Object.assign({ fall: "08-01", winter: "12-01", spring: "03-01" }, out.settings.orfSeason || {});
   out.settings.ireadyCuts = Object.assign({ 4: 1, 3: 0, 2: -1 }, out.settings.ireadyCuts || {});
   if (!Array.isArray(out.students)) out.students = [];
+  /* v166: children who left the class, with their records (gb-swap.js) */
+  if (!Array.isArray(out.departed)) out.departed = [];
   if (!Array.isArray(out.scores)) out.scores = [];
   if (!Array.isArray(out.iready)) out.iready = [];
   if (!Array.isArray(out.orf)) out.orf = [];
