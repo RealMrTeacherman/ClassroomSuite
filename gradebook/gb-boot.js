@@ -59,3 +59,12 @@ window.addEventListener("beforeunload", save);
   s.onload = () => { render(); if (location.hash.split("?")[0] === "#grid") openTabFromHash(); };
   document.body.appendChild(s);
 })();
+/* v167: the ORF tool's student list follows the class list (gb-orfsync.js):
+   a child removed comes off it, two entries for one child are folded. It
+   arrives after the first render, so the roster is pushed again and the
+   open tab drawn again. */
+(function () {
+  const s = document.createElement("script"); s.src = "gb-orfsync.js";
+  s.onload = () => { if (pushRosterToOrf(true) && S.settings.orfAutoLink) syncFromOrf(true); render(); };
+  document.body.appendChild(s);
+})();
