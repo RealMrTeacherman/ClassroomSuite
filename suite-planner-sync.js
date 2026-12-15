@@ -100,7 +100,7 @@
   }
 
   /* ---------- names: the check before every push ---------- */
-  function fold(s) { return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+  function fold(s) { return String(s == null ? "" : s).normalize("NFD").replace(/[\\u0300-\\u036f]/g, ""); }
   function wordsOf(s) { return fold(s).toLowerCase().split(/[^a-z]+/).filter(function (w) { return w.length >= 2; }); }
   function readJSON(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function akaList(v) {
@@ -224,52 +224,52 @@
     var p = path;
     if (key === "lp:days:v2" || key === "lp:pending:v1") {
       var day = dayLabel(p[0] || "") + (key === "lp:pending:v1" ? " (not saved yet)" : "");
-      if (p[1] === "notes") return day + " · day notes";
+      if (p[1] === "notes") return day + " \\u00b7 day notes";
       if (p[1] === "entries" && p[2]) {
         var sn = subjectName(settings, p[2]);
-        if (p[3] === "note") return day + " · " + sn + " note";
-        if (p[3] === "pos") return day + " · " + sn + ", what we did";
-        return day + " · " + sn;
+        if (p[3] === "note") return day + " \\u00b7 " + sn + " note";
+        if (p[3] === "pos") return day + " \\u00b7 " + sn + ", what we did";
+        return day + " \\u00b7 " + sn;
       }
-      if (p[1] === "blocks") return day + " · this day’s schedule";
-      if (p[1] === "blockNotes" && p[2]) return day + " · note on " + String(p[2]).split("|").slice(1).join("|");
+      if (p[1] === "blocks") return day + " \\u00b7 this day\\u2019s schedule";
+      if (p[1] === "blockNotes" && p[2]) return day + " \\u00b7 note on " + String(p[2]).split("|").slice(1).join("|");
       return day;
     }
     if (key === "lp:settings:v2") {
       if (p[0] === "templates" && p[1] != null) {
         var blk = settings && settings.templates && settings.templates[p[1]] && settings.templates[p[1]][p[2]];
-        return "Settings · " + (DOW[+p[1]] || "schedule") + " schedule" + (blk && blk.l ? ", " + blk.l : "");
+        return "Settings \\u00b7 " + (DOW[+p[1]] || "schedule") + " schedule" + (blk && blk.l ? ", " + blk.l : "");
       }
       if (p[0] === "subjects" && p[1] != null) {
         var sj = settings && settings.subjects && settings.subjects[p[1]];
-        return "Settings · " + (sj && sj.name ? sj.name : "a subject");
+        return "Settings \\u00b7 " + (sj && sj.name ? sj.name : "a subject");
       }
       return "Settings";
     }
-    if (key === "lp:me:v1") return "the planner’s name for you";
+    if (key === "lp:me:v1") return "the planner\\u2019s name for you";
     /* the boards */
     if (key === "suite:groups:v1") {
-      var gi = p[1] === "groups" && p[2] != null ? " · group " + (+p[2] + 1) : "";
-      if (p[1] === "title") return "Math board · title";
-      if (p[1] === "stations") return "Math board · station " + (+p[2] + 1);
-      if (gi && p[3] === "pages") return "Math board" + gi + " · page note";
+      var gi = p[1] === "groups" && p[2] != null ? " \\u00b7 group " + (+p[2] + 1) : "";
+      if (p[1] === "title") return "Math board \\u00b7 title";
+      if (p[1] === "stations") return "Math board \\u00b7 station " + (+p[2] + 1);
+      if (gi && p[3] === "pages") return "Math board" + gi + " \\u00b7 page note";
       if (gi) return "Math board" + gi + " name";
       return "Math board";
     }
     if (key === LIVE_KEY) {
       var subj = p.indexOf("subjects") >= 0 ? p[p.indexOf("subjects") + 1] : "";
-      var wl = "Walk to WIN" + (subj === "read" ? " · Reading" : subj === "math" ? " · Math" : "");
-      if (p.indexOf("notes") >= 0) return wl + " · a line note";
-      if (p.indexOf("groups") >= 0) return wl + " · a group";
-      if (p[1] === "teachers") return "Walk to WIN · a teacher’s name or room";
-      if (p[p.length - 1] === "name") return "Walk to WIN · list name";
+      var wl = "Walk to WIN" + (subj === "read" ? " \\u00b7 Reading" : subj === "math" ? " \\u00b7 Math" : "");
+      if (p.indexOf("notes") >= 0) return wl + " \\u00b7 a line note";
+      if (p.indexOf("groups") >= 0) return wl + " \\u00b7 a group";
+      if (p[1] === "teachers") return "Walk to WIN \\u00b7 a teacher\\u2019s name or room";
+      if (p[p.length - 1] === "name") return "Walk to WIN \\u00b7 list name";
       return wl;
     }
     if (key === "suite:readgroups:v1") {
-      var un = p[0] === "units" && /^u(\d+)$/.test(p[1] || "") ? " · Unit " + p[1].slice(1) : "";
+      var un = p[0] === "units" && /^u(\d+)$/.test(p[1] || "") ? " \\u00b7 Unit " + p[1].slice(1) : "";
       if (un && p[2] === "name") return "Reading cards" + un + " name";
-      if (un && p[2] === "weeks") return "Reading cards" + un + " · week label";
-      if (un && p[2] === "subs") return "Reading cards" + un + " · " + p[3] + " group label";
+      if (un && p[2] === "weeks") return "Reading cards" + un + " \\u00b7 week label";
+      if (un && p[2] === "subs") return "Reading cards" + un + " \\u00b7 " + p[3] + " group label";
       return "Reading cards" + un;
     }
     return "planner housekeeping";
@@ -840,19 +840,19 @@
   }
 
   var MESSAGES = {
-    badfile: "The planner in Firebase isn’t a planner file, so nothing was changed.",
+    badfile: "The planner in Firebase isn\\u2019t a planner file, so nothing was changed.",
     /* v101 */
     display: "This computer is the display: it changes the boards, never the planner.",
     /* Firebase */
-    fbconfig: "That doesn’t look like a Firebase config. Paste the firebaseConfig block from your project’s settings.",
+    fbconfig: "That doesn\\u2019t look like a Firebase config. Paste the firebaseConfig block from your project\\u2019s settings.",
     fbcreds: "Enter the email and password of a user you made in Firebase.",
     fbauth: "Firebase turned that email or password down.",
     fbslow: "Firebase says too many tries. Wait a few minutes, then try again.",
-    fbnet: "Couldn’t reach Firebase. Check this computer is online; on a school computer, the network may block Firebase (see chrome://policy, URLBlocklist).",
+    fbnet: "Couldn\\u2019t reach Firebase. Check this computer is online; on a school computer, the network may block Firebase (see chrome://policy, URLBlocklist).",
     fbsignin: "Signed out of Firebase on this device. Turn off on this device, then connect again.",
-    fbdenied: "Firebase refused. Publish the current security rules (tools/firestore.rules, v165) in the Firebase console, with this account’s user ID in them, then Sync now.",
-    nocode: "Couldn’t load Firebase’s code. Reload the page.",
-    badboards: "The boards in Firebase aren’t a boards file, so nothing was changed.",
+    fbdenied: "Firebase refused. Publish the current security rules (tools/firestore.rules, v165) in the Firebase console, with this account\\u2019s user ID in them, then Sync now.",
+    nocode: "Couldn\\u2019t load Firebase\\u2019s code. Reload the page.",
+    badboards: "The boards in Firebase aren\\u2019t a boards file, so nothing was changed.",
     off: "Connect planner sync first."
   };
   /* Walk to WIN, said plainly, so a stalled slide says where it stalled */
@@ -871,10 +871,10 @@
     var st = SW.liveStatus(), out = [];
     if (st.error) out.push("Walk to WIN: " + st.error + ".");
     if (display()) {
-      if (!winRemote) out.push("Walk to WIN: Firebase has no WIN slides yet. Open Small groups → Walk to WIN here or on another device once.");
+      if (!winRemote) out.push("Walk to WIN: Firebase has no WIN slides yet. Open Small groups \\u2192 Walk to WIN here or on another device once.");
       else out.push("Walk to WIN slides as of " + clock(winRemote.at) + (winRemote.from ? ", from " + winRemote.from : "") + ". Changes made here go out too.");
     } else if (!st.error) {
-      if (!st.lists) out.push("Walk to WIN: no summary on this device yet. Open Small groups → Walk to WIN once.");
+      if (!st.lists) out.push("Walk to WIN: no summary on this device yet. Open Small groups \\u2192 Walk to WIN once.");
       else out.push("Walk to WIN changed here " + clock(st.at) + "; Firebase has " +
         (winRemote ? "the version from " + clock(winRemote.at) + (winRemote.from ? " (" + winRemote.from + ")" : "") : "none yet") + ".");
     }
@@ -885,24 +885,24 @@
     if (bstate === "off") return "On";
     /* "On" alone, with nothing ever sent, read as working (it misled) */
     if (bstate === "idle" && display() && bempty) return "On, but nothing has been sent yet. Arrange a board here, or on the Mac or phone.";
-    if (bstate === "idle") return "On · live: changes here and on your other devices go out in seconds";
+    if (bstate === "idle") return "On \\u00b7 live: changes here and on your other devices go out in seconds";
     if (bstate === "held") return heldText(bhold, "board");
-    return MESSAGES[bstate] || "Couldn’t reach Firebase (" + (bdetail || bstate) + "). It tries again shortly.";
+    return MESSAGES[bstate] || "Couldn\\u2019t reach Firebase (" + (bdetail || bstate) + "). It tries again shortly.";
   }
   function heldText(h) {
     h = h || hold;
     if (!h) return "";
-    if (h.reason === "roster") return "Paused: this device has no class list yet, so it can’t check for names. Restore a backup from your main computer once.";
+    if (h.reason === "roster") return "Paused: this device has no class list yet, so it can\\u2019t check for names. Restore a backup from your main computer once.";
     var n = h.hits.length;
-    return "Paused: a student’s name is in " + h.hits[0].where + (n > 1 ? " and " + (n - 1) + " more" : "") + ".";
+    return "Paused: a student\\u2019s name is in " + h.hits[0].where + (n > 1 ? " and " + (n - 1) + " more" : "") + ".";
   }
   function status() {
     if (state === "off") return "Off on this device";
-    if (state === "syncing") return "Syncing…";
+    if (state === "syncing") return "Syncing\\u2026";
     if (state === "held") return heldText();
     var c = conf();
-    if (state === "idle") return "On · in step " + (ago(c && c.lastOk) || "");
-    return MESSAGES[state] || "Couldn’t reach Firebase (" + (detail || state) + "). It tries again when you come back to the page.";
+    if (state === "idle") return "On \\u00b7 in step " + (ago(c && c.lastOk) || "");
+    return MESSAGES[state] || "Couldn\\u2019t reach Firebase (" + (detail || state) + "). It tries again when you come back to the page.";
   }
 
   function where() { var c = conf() || {}; return "Firebase (" + (c.fb ? c.fb.projectId : "") + ")"; }
@@ -971,9 +971,9 @@
       box.appendChild(el("i", "", "Keeps the planner, the math board, the reading cards and the Walk to WIN slides in step live through your own Firebase project, the boards by student id only. Never the gradebook, reading checks or sub plans, and nothing is sent while a note names a student."));
       /* with this copy's project built in, only the sign-in is asked for */
       var built = otherProject ? null : editionFirebase();
-      if (built) box.appendChild(el("div", "hubstatus", "Your suite’s Firebase project: " + built.projectId));
+      if (built) box.appendChild(el("div", "hubstatus", "Your suite\\u2019s Firebase project: " + built.projectId));
       var f1 = el("label", "", "Firebase config"), j1 = el("textarea");
-      j1.id = "fbconfig"; j1.rows = 4; j1.spellcheck = false; j1.placeholder = "const firebaseConfig = { apiKey: …, projectId: …, appId: … };";
+      j1.id = "fbconfig"; j1.rows = 4; j1.spellcheck = false; j1.placeholder = "const firebaseConfig = { apiKey: \\u2026, projectId: \\u2026, appId: \\u2026 };";
       j1.style.cssText = "display:block;box-sizing:border-box;width:100%;margin-top:3px;padding:6px 10px;border:1px solid rgba(16,24,32,.18);border-radius:8px;font:12px ui-monospace,Menlo,Consolas,monospace";
       f1.appendChild(j1);
       var f2 = el("label", "", "Email"), j2 = el("input");
@@ -983,14 +983,14 @@
       if (built) j1.value = JSON.stringify(built);
       else box.appendChild(f1);
       box.appendChild(f2); box.appendChild(f3);
-      box.appendChild(el("i", "", (built ? "" : "The config is in your Firebase project’s settings, under Your apps. ") +
+      box.appendChild(el("i", "", (built ? "" : "The config is in your Firebase project\\u2019s settings, under Your apps. ") +
         "Sign in with the user you made for this device. Bring a second device up to date first (Restore a backup from the first device), so its first round starts from the same plans."));
       if (msg) box.appendChild(el("div", "hubmsg", msg));
       box.appendChild(button("Connect", function () {
         var go = this; go.disabled = true;
         var keep = { c: j1.value, e: j2.value };
         connectFirebase(j1.value, j2.value, j3.value).then(function () { open(); }, function (e) {
-          open(MESSAGES[e && e.code] || "Couldn’t connect: " + (e && e.message || e));
+          open(MESSAGES[e && e.code] || "Couldn\\u2019t connect: " + (e && e.message || e));
           var a1 = document.getElementById("fbconfig"), a2 = document.getElementById("fbemail");
           if (a1 && otherProject) a1.value = keep.c; if (a2) a2.value = keep.e;
         });
@@ -1006,13 +1006,13 @@
       function hits(h) {
         h.hits.slice(0, 12).forEach(function (x) {
           var row = el("div", "hubhit");
-          row.appendChild(el("span", "", "“" + x.typed + "” in " + x.where));
+          row.appendChild(el("span", "", "\\u201c" + x.typed + "\\u201d in " + x.where));
           var b = el("button", "", "Not a student here"); b.type = "button";
           b.onclick = function () { notAStudent(x); round().then(function () { open(); }); };
           row.appendChild(b);
           box.appendChild(row);
         });
-        if (h.hits.length > 12) box.appendChild(el("div", "hubstatus", "…and " + (h.hits.length - 12) + " more. Edit those, then Sync now."));
+        if (h.hits.length > 12) box.appendChild(el("div", "hubstatus", "\\u2026and " + (h.hits.length - 12) + " more. Edit those, then Sync now."));
       }
       if (state === "held" && hold && hold.reason === "names") hits(hold);
       box.appendChild(button("Sync now", function () { round().then(function () { open(); }); }));
@@ -1020,8 +1020,8 @@
       /* the projected boards */
       box.appendChild(el("div", "hubhead", "Boards and Walk to WIN slides"));
       box.appendChild(el("i", "", display()
-        ? "The math board, reading groups and Walk to WIN slides can be changed here as on any device, and changes go both ways in seconds, by student id only; names come from this computer’s own gradebook copy. The pasted WIN lists themselves stay on each computer (they name other classes’ children), so the newest computer’s slides are the ones shown."
-        : "Keeps the math board, reading cards and Walk to WIN slides in step too, by student id only. Children’s names, visiting children and the pasted WIN lists stay off Firebase; the WIN cards’ teacher names and rooms go. Nothing goes while typed text names a student."));
+        ? "The math board, reading groups and Walk to WIN slides can be changed here as on any device, and changes go both ways in seconds, by student id only; names come from this computer\\u2019s own gradebook copy. The pasted WIN lists themselves stay on each computer (they name other classes\\u2019 children), so the newest computer\\u2019s slides are the ones shown."
+        : "Keeps the math board, reading cards and Walk to WIN slides in step too, by student id only. Children\\u2019s names, visiting children and the pasted WIN lists stay off Firebase; the WIN cards\\u2019 teacher names and rooms go. Nothing goes while typed text names a student."));
       box.appendChild(el("div", "hubstatus", boardsStatus()));
       if (boardsOn()) winLines().forEach(function (t) { box.appendChild(el("div", "hubstatus", t)); });   /* v103 */
       if (bstate === "held" && bhold && bhold.reason === "names") hits(bhold);
@@ -1048,7 +1048,7 @@
       b.appendChild(el("span"));
       var go = el("button", "go", "Details"); go.type = "button";
       go.onclick = function () { open(); };
-      var x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Hide until next time");
+      var x = el("button", "x", "\\u00d7"); x.type = "button"; x.setAttribute("aria-label", "Hide until next time");
       x.onclick = function () { bannerShut = true; b.remove(); };
       b.appendChild(go); b.appendChild(x);
       document.body.appendChild(b);
