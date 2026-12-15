@@ -106,6 +106,9 @@ up anyway** (Setup → *Save a backup file*): a mistake syncs too.
   sentences ("At this pace Unit 5 ends after Winter Break, on Thu 1/7")
   and a table of every unit. Reading cards now show *Unit 2 · day 7 of 15*,
   as Math does.
+  It follows your start points: a day ahead set to the first day of a unit
+  (Reading U6 · W1 · D1 on 2/1). It says which units get spare days or are
+  cut short by them, and lists days planned ahead at an earlier lesson.
 - **From the rest of the suite.** On a day with a Math or Reading
   small-groups block, the card lists today's groups from the Small groups
   board (looked up by id, shown only). A Math or Reading lesson that

@@ -50,6 +50,8 @@
         name: 'Reveal Math pacing guide', guided: true,
         units: R.UNITS.map(u => ({ u: u.u, title: u.title, days: Math.round(u.total) })),
         unitOf: p => { const s = R.find(p); return s ? s.u : unitOf(p); },
+        isStart: p => { const s = R.find(p); return !!s && s.inUnit === 0; },
+        idx: p => { const s = R.find(p); return s ? s.i : -1; },
         left: p => { const s = R.find(p), U = s && R.unit(s.u); return U ? Math.max(1, Math.round(U.total - s.inUnit)) : 1; }
       };
     }
@@ -59,13 +61,14 @@
       return {
         name: bm ? 'Benchmark Advance scope and sequence' : '', guided: bm,
         units: bm ? BS().UNITS.map(u => ({ u: u.u, title: u.title, days: (u.weeks ? u.weeks.length : wpu) * dpw })) : null,
-        per: wpu * dpw, unitOf,
+        per: wpu * dpw, unitOf, isStart: p => (p.week || 1) === 1 && (p.day || 1) === 1,
+        idx: p => (((p.unit || 1) - 1) * wpu + ((p.week || 1) - 1)) * dpw + ((p.day || 1) - 1),
         left: p => Math.max(1, (wpu - (p.week || 1)) * dpw + (dpw - (p.day || 1) + 1))
       };
     }
     if (sb.schema === 'ul') {
       const n = sb.lessonsPerUnit || 10;
-      return { name: '', guided: false, units: null, per: n, unitOf, left: p => Math.max(1, n - (p.lesson || 1) + 1) };
+      return { name: '', guided: false, units: null, per: n, unitOf, isStart: p => (p.lesson || 1) <= 1, idx: p => ((p.unit || 1) - 1) * n + (p.lesson || 1), left: p => Math.max(1, n - (p.lesson || 1) + 1) };
     }
     return null;
   }
@@ -77,10 +80,14 @@
     if (!g) return null;
     const days = subjDays(sb);
     const today = key(new Date());
-    /* what was taught: per unit, and per day */
+    /* from where: today, or the next day if today is saved */
+    let start = today < YEAR.first ? YEAR.first : today;
+    if (DAYS[start] && DAYS[start].saved) start = key(addDays(parseKey(start), 1));
+    /* what was taught: per unit, and per day. Only days before that: a
+       saved day still ahead is a plan, not a lesson taught. */
     const act = {}, taughtOn = {};
     Object.keys(DAYS).sort().forEach(k => {
-      if (!inYear(k) || k > YEAR.last) return;
+      if (!inYear(k) || k >= start) return;
       const r = DAYS[k];
       if (!r || !r.saved || r.noSchool || !r.entries) return;
       const e = r.entries[sb.id];
@@ -91,24 +98,57 @@
       const o = act[u] = act[u] || { from: k, to: k, n: 0 };
       o.to = k; o.n++;
     });
-    /* from where: today, or the next day if today is saved */
-    let start = today < YEAR.first ? YEAR.first : today;
-    if (DAYS[start] && DAYS[start].saved) start = key(addDays(parseKey(start), 1));
     const pos = suggest(sb, start);
     const cu = g.unitOf(pos) || 1;
-    const fut = days.filter(k => k >= start && !(DAYS[k] && DAYS[k].saved));
-    const proj = {}, planOn = {};
-    let i = 0, u = cu;
-    for (let guard = 0; guard < 60; guard++, u++) {
-      const ud = unitAt(g, u);
-      if (!ud) break;
-      if (!g.units && i >= fut.length) break;
-      const n = u === cu ? g.left(pos) : ud.days;
-      const from = fut[i] || null, to = fut[Math.min(i + n, fut.length) - 1] || null;
-      proj[u] = { from, to, short: i + n > fut.length, need: Math.max(0, i + n - fut.length) };
-      for (let j = i; j < Math.min(i + n, fut.length); j++) planOn[fut[j]] = u;
-      i += n;
+    /* Your start points: a day still ahead, saved or a draft, that you set
+       to the first day of a later unit ("Unit 6 starts 2/1"). The pace
+       follows them: a unit that runs out before the next start point
+       leaves spare days; one that has not finished by then is cut short. */
+    /* A day already planned ahead (saved, or a draft) counts as planned:
+       the subject skipped there is a day without it. One left at a lesson
+       earlier than the next one up ("backs") is listed, since the planner
+       will put the subject back there on that day. */
+    const anchors = {}, skipOn = {}, backs = [];
+    const here = g.idx(pos);
+    let lastU = cu;
+    days.filter(k => k >= start).forEach(k => {
+      const r = (DAYS[k] && DAYS[k].saved) ? DAYS[k] : PENDING[k];
+      const e = r && !r.noSchool && r.entries && r.entries[sb.id];
+      if (!e) return;
+      if (!e.taught) { skipOn[k] = 1; return; }
+      if (!e.pos) return;
+      if (g.idx(e.pos) >= 0 && g.idx(e.pos) < here) { backs.push({ k, pos: e.pos, saved: !!(DAYS[k] && DAYS[k].saved) }); return; }
+      if (!g.isStart(e.pos)) return;
+      const u = g.unitOf(e.pos);
+      if (!u || u <= lastU || !unitAt(g, u)) return;
+      anchors[k] = { u, pos: e.pos, saved: !!(DAYS[k] && DAYS[k].saved) };
+      lastU = u;
+    });
+    const fut = days.filter(k => k >= start && !skipOn[k]);
+    const planOn = {}, gaps = [];
+    let u = cu, rem = g.left(pos), spare = 0, ended = null;
+    const nextAnchorU = i => { for (let j = i; j < fut.length; j++) if (anchors[fut[j]]) return anchors[fut[j]].u; return null; };
+    for (let i = 0; i < fut.length; i++) {
+      const k = fut[i], A = anchors[k];
+      if (A) {
+        if (spare) gaps.push({ k, u: A.u, kind: 'spare', n: spare, of: ended });
+        else if (u < A.u && rem > 0) gaps.push({ k, u: A.u, kind: 'cut', n: rem, of: u, skipped: A.u - u - 1 });
+        u = A.u; rem = g.left(A.pos); spare = 0;
+      }
+      if (u === 'spare' || (rem <= 0 && nextAnchorU(i) === u + 1)) { if (u !== 'spare') { ended = u; u = 'spare'; } planOn[k] = 'spare'; spare++; continue; }
+      if (rem <= 0) { u = u + 1; const ud = unitAt(g, u); if (!ud) { planOn[k] = 'done'; continue; } rem = ud.days; }
+      planOn[k] = u; rem--;
     }
+    /* each unit's projected days; units the year cannot fit, and how short */
+    const proj = {};
+    fut.forEach(k => { const x = planOn[k]; if (typeof x !== 'number') return; const o = proj[x] = proj[x] || { from: k, to: k, short: false, need: 0 }; o.to = k; });
+    if (typeof u === 'number') {
+      let need = Math.max(0, rem);
+      if (proj[u] && rem > 0) proj[u].short = true;
+      for (let v = u + 1; g.units && unitAt(g, v); v++) { need += unitAt(g, v).days; proj[v] = { from: null, to: null, short: true, need: 0 }; }
+      if (g.units) { const lastV = g.units[g.units.length - 1].u; if (proj[lastV]) proj[lastV].need = need; }
+    }
+    Object.keys(anchors).forEach(k => { const a = anchors[k]; if (proj[a.u]) proj[a.u].anchor = k; });
     /* where the guide itself puts each unit on this calendar */
     let expect = null, expectOn = {};
     if (g.guided) {
@@ -130,7 +170,7 @@
       if (cur) at += Math.max(0, cur.days - g.left(pos));
       delta = at - gone;
     }
-    return { sb, g, days, act, taughtOn, proj, planOn, expect, expectOn, cu, pos, start, delta, today };
+    return { sb, g, days, act, taughtOn, proj, planOn, expect, expectOn, cu, pos, start, delta, today, anchors, gaps, backs };
   }
 
   /* the breaks worth naming: runs of three or more closed weekdays */
@@ -148,9 +188,21 @@
       const over = used - (cur ? cur.days : 0);
       out.push(`Now in Unit ${cu}${title}: ${plural(used, 'day')} taught of the ${cur ? cur.days : '?'} the ${g.guided ? 'guide gives it' : 'unit has'}` +
         (over > 0 ? `, ${over} over` : '') + `. At this pace it ends ${nice(p.to)}.`);
-    } else if (p) {
+    } else if (Object.keys(st.anchors || {}).length) {
+      out.push(`Now in Unit ${cu}${title}: ${plural(used, 'day')} taught of the ${cur ? cur.days : '?'} the ${g.guided ? 'guide gives it' : 'unit has'}.`);
+    } else {
       out.push(`Now in Unit ${cu}${title}. There are no ${sb.name} days left on this year's calendar.`);
     }
+    /* your start points, and what they do to the units before them */
+    const ak = Object.keys(st.anchors || {}).sort();
+    if (ak.length) out.push(`Your start points: ${ak.map(k => `Unit ${st.anchors[k].u} on ${nice(k)}`).join(', ')}.`);
+    (st.gaps || []).forEach(x => {
+      if (x.kind === 'spare') out.push(`Unit ${x.of} finishes at the guide's pace with ${plural(x.n, 'spare day')} before Unit ${x.u} starts ${nice(x.k)}.`);
+      else out.push(`Unit ${x.of} is cut short: ${x.n} of its ${x.n === 1 ? 'days is' : 'days are'} still left when Unit ${x.u} starts ${nice(x.k)}` +
+        (x.skipped ? `, and ${x.skipped === 1 ? `Unit ${x.of + 1} is` : `Units ${x.of + 1}–${x.u - 1} are`} skipped.` : '.'));
+    });
+    if ((st.backs || []).length) out.push(`Planned ahead at an earlier lesson: ${st.backs.map(b => `${nice(b.k)} (${fmt(sb, b.pos)}${b.saved ? '' : ', a draft'})`).join(', ')}. ` +
+      `On ${st.backs.length === 1 ? 'that day' : 'those days'} the planner will put ${sb.name} back there; change ${st.backs.length === 1 ? 'it' : 'them'} on the Week tab or on the day.`);
     /* the next break */
     const brk = breaks().find(b => b.start >= st.start);
     if (brk) {
@@ -231,14 +283,17 @@
       let prev = null;
       W.forEach((w, i) => {
         const done = w.ks.map(k => st.taughtOn[k]).filter(Boolean);
-        const plan = w.ks.map(k => st.planOn[k]).filter(Boolean);
+        const plan = w.ks.map(k => st.planOn[k]).filter(x => typeof x === 'number');
+        const spareN = w.ks.filter(k => st.planOn[k] === 'spare').length;
+        const anc = w.ks.find(k => st.anchors && st.anchors[k]);
         const u = done.length ? done[done.length - 1] : plan.length ? plan[0] : null;
         const off = w.ks.every(k => k < YEAR.first || k > YEAR.last || YEAR.closed[k]);
-        const kind = done.length ? 'ydone' : plan.length ? 'yplan' : off ? 'yoff' : 'yempty';
+        const kind = done.length ? 'ydone' : plan.length ? 'yplan' : spareN ? 'yspare' : off ? 'yoff' : 'yempty';
         const lab = u && u !== prev ? u : '';
         if (u) prev = u;
-        const tip = u ? `Week of ${shortDate(w.ks[0])}: Unit ${u}${done.length ? ' (taught)' : ' (at this pace)'}` : '';
-        h += `<div class="ycell ${kind}${u ? (u % 2 ? ' yodd' : ' yeven') : ''}${i === now ? ' ynow' : ''}" style="grid-row:${row};grid-column:${col(i)};--c:${esc(sb.color)}"${tip ? ` title="${esc(tip)}"` : ''}>${lab}</div>`;
+        let tip = u ? `Week of ${shortDate(w.ks[0])}: Unit ${u}${done.length ? ' (taught)' : ' (at this pace)'}` : spareN ? `Week of ${shortDate(w.ks[0])}: ${plural(spareN, 'spare day')} before your next start point` : '';
+        if (anc) tip += ` · your start point: Unit ${st.anchors[anc].u} on ${nice(anc)}`;
+        h += `<div class="ycell ${kind}${u ? (u % 2 ? ' yodd' : ' yeven') : ''}${anc ? ' yanchor' : ''}${i === now ? ' ynow' : ''}" style="grid-row:${row};grid-column:${col(i)};--c:${esc(sb.color)}"${tip ? ` title="${esc(tip)}"` : ''}>${lab}</div>`;
       });
       row++;
       if (st.expect) {
@@ -256,7 +311,7 @@
     });
     return `<div class="ystripwrap"><div class="ystrip" style="grid-template-columns:118px repeat(${W.length},minmax(17px,1fr));min-width:${118 + W.length * 19}px">${h}</div></div>` +
       `<div class="ykey"><span><i class="k ycell ydone yodd"></i>Taught</span><span><i class="k ycell yplan yodd"></i>At this pace</span>` +
-      `<span><i class="k yguide yodd"></i>Where the guide would be</span><span><i class="k yoff"></i>Closed</span><span><i class="k yev2"></i>Assessment or event</span></div>`;
+      `<span><i class="k yguide yodd"></i>Where the guide would be</span><span><i class="k ycell yplan yodd yanchor"></i>Your start point</span><span><i class="k ycell yspare"></i>Spare days</span><span><i class="k yoff"></i>Closed</span><span><i class="k yev2"></i>Assessment or event</span></div>`;
   }
 
   function range(r) {
@@ -274,7 +329,7 @@
         `<td class="rv-num">${ud ? ud.days : ''}</td>` +
         (expect ? `<td>${range(expect[u])}</td>` : '') +
         `<td>${a ? `${shortDate(a.from)}–${shortDate(a.to)} · ${plural(a.n, 'day')}` : '—'}</td>` +
-        `<td>${u < cu ? '—' : range(p)}${sp.length ? `<div class="ymuted">spans ${esc([...new Set(sp)].join(', '))}</div>` : ''}</td></tr>`;
+        `<td>${u < cu ? '—' : range(p)}${p && p.anchor ? `<div class="ymuted">your start point, ${esc(nice(p.anchor))}</div>` : ''}${sp.length ? `<div class="ymuted">spans ${esc([...new Set(sp)].join(', '))}</div>` : ''}</td></tr>`;
     }).join('');
     return `<div class="rv-tablewrap"><table class="rv-table ytable"><thead><tr><th>Unit</th><th class="rv-num">Days</th>` +
       (expect ? '<th>The guide, on this calendar</th>' : '') + `<th>Taught</th><th>At this pace</th></tr></thead><tbody>${rows}</tbody></table></div>`;
