@@ -325,8 +325,10 @@
       box.id = "suiteupdate";
       box.setAttribute("role", "status");
       box.setAttribute("aria-live", "polite");
+      /* v169: at the top of the screen. At the bottom it sat over whatever
+         was being worked on (on a phone, the planner's lesson stepper). */
       box.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);" +
-        "bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:2147483001;" +
+        "top:calc(10px + env(safe-area-inset-top,0px));z-index:2147483001;" +
         "background:#14202A;color:#fff;padding:9px 10px 9px 16px;border-radius:10px;" +
         "display:flex;gap:12px;align-items:center;" +
         "font:13.5px/1.4 'IBM Plex Sans','Segoe UI',system-ui,sans-serif;" +

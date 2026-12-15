@@ -183,19 +183,18 @@ header::after{
   text-transform:uppercase;line-height:1.4;
 }
 .subnote{
-  width:100%;margin-top:10px;border:none;border-top:1.5px dashed var(--line);
-  padding:10px 4px 2px;background:none;font-size:14.5px;color:var(--ink);
-  font-family:var(--body);line-height:1.65;resize:none;overflow:hidden;display:block;
+  width:100%;margin-top:10px;display:block;resize:none;overflow:hidden;min-height:64px;
+  border:1px solid var(--line-2);border-left:3px solid var(--c,var(--line-2));border-radius:10px;
+  padding:9px 12px;background:var(--card);font-size:15px;color:var(--ink);
+  font-family:var(--body);line-height:1.55;box-sizing:border-box;
 }
-.subnote::placeholder{color:var(--ink-3);font-size:13px}
-/* The rule going solid orange is the focus indicator, so it has to be
-   unmistakable — a colour change alone on a dashed hairline wasn't. */
+.subnote::placeholder{color:var(--ink-3);font-size:14px}
+/* v169: the notes box is the thing he writes in, so it reads as a field:
+   outlined, under the position, the subject's colour down its left edge */
 .subnote:focus{
-  outline:none;border-top:2px solid var(--orange);
-  background:color-mix(in srgb,var(--orange) 5%,transparent);
-  border-radius:0 0 8px 8px;
+  outline:none;border-color:var(--teal);border-left-color:var(--c,var(--teal));
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 14%,transparent);
 }
-.subnote:focus::placeholder{color:transparent}
 
 /* ---------- banner ---------- */
 .banner{
@@ -243,8 +242,8 @@ html:not([data-suite-theme]) .tside .panel.daynotes .flag{min-height:30px;paddin
 @media screen and (min-width:1700px){
   html:not([data-suite-theme]) .todaygrid .fcol > .sub:not(.skip){display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.6fr);column-gap:28px;align-items:start}
   html:not([data-suite-theme]) .todaygrid .fcol > .sub:not(.skip) > .subtop{grid-column:1 / -1}
-  html:not([data-suite-theme]) .todaygrid .fcol > .sub:not(.skip) > :is(.slot,.freein,.cmid,.more,.mats){grid-column:1}
-  html:not([data-suite-theme]) .todaygrid .fcol > .sub:not(.skip) > .subnote{grid-column:2;grid-row:2 / span 3;align-self:stretch;height:auto !important;min-height:120px;margin:0;resize:none;
+  html:not([data-suite-theme]) .todaygrid .fcol > .sub:not(.skip) > :is(.slot,.freein,.recur,.cmid,.more,.mats,.grp,.gbn){grid-column:1}
+  html:not([data-suite-theme]) .todaygrid .fcol > .sub:not(.skip) > .subnote{grid-column:2;grid-row:2 / span 6;align-self:stretch;height:auto !important;min-height:120px;margin:0;resize:none;
     box-sizing:border-box;background:#F6F8F9;border:1px solid rgba(16,24,32,.10) !important;border-radius:10px;padding:12px 14px !important;font-size:14px;line-height:1.5}
   html:not([data-suite-theme]) .todaygrid .fcol > .sub:not(.skip) > .subnote:focus{background:#fff;border-color:var(--suite-accent,#10655C) !important;outline:none;box-shadow:0 0 0 3px rgba(16,101,92,.12)}
   html:not([data-suite-theme]) .todaygrid .fcol > .sub:not(.skip) > .more{justify-self:start}
@@ -511,6 +510,176 @@ dialog.sheet::backdrop{background:rgba(30,20,12,.5)}
 .blockrow{flex-wrap:wrap}
 .blockrow .bn{flex:1 1 100%;font-size:12.5px;border:1.5px dashed var(--line);
   border-radius:9px;padding:7px 9px;background:var(--shell);color:var(--ink-2)}
+
+/* ---------- v169: Today ---------- */
+.statusnote{font-size:12.5px;color:var(--ink-3);margin-top:3px;max-width:62ch;line-height:1.4}
+.savenote{display:none}
+.recur{list-style:none;margin:8px 0 0;padding:0;font-size:13.5px;color:var(--ink-2)}
+.recur li{display:flex;gap:6px;align-items:baseline;padding:1px 0}
+.rcicon{color:var(--ink-3);font-size:12px;flex:none}
+.dayalerts{list-style:none;margin:0;padding:0;font-size:13px;color:var(--ink-2);flex-basis:100%}
+.dayalerts li{padding:1px 0}
+.dayalerts li.now{font-weight:600;color:var(--ink)}
+.panel.daynotes > .recur,.panel.daynotes > .linkbtn{flex-basis:100%;margin:0}
+.panel.daynotes > .linkbtn{text-align:left}
+.linkbtn{background:none;border:0;padding:2px 0;font:inherit;font-size:13px;font-weight:600;color:var(--ink-2);cursor:pointer;
+  text-decoration:underline dotted;text-underline-offset:3px}
+.linkbtn:hover{color:var(--ink)}
+/* subjects with no block today, in one line at the end of the day */
+.offday{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin:4px 2px 0;padding:10px 0;font-size:13.5px;color:var(--ink-3);border-top:1px solid var(--line)}
+.offday button{background:none;border:0;padding:2px 0;font:inherit;color:var(--ink-2);cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.offday button:hover{color:var(--ink)}
+/* the lesson guide, folded once he has seen it */
+.rv.rv-fold > :not(.rv-t):not(.rv-pace):not(.rvtoggle){display:none}
+.rvtoggle{display:inline-block;background:none;border:0;padding:2px 0;margin-top:4px;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.rvtoggle:hover{color:var(--ink)}
+
+/* ---------- v169: the week as a planning grid ---------- */
+.wgrid{display:grid;grid-template-columns:112px repeat(5,minmax(0,1fr));gap:0;background:var(--card);
+  border:1px solid var(--line-2);border-radius:12px;overflow:hidden;margin-top:4px}
+.wgrid > *{min-width:0;border-top:1px solid var(--line);border-left:1px solid var(--line);padding:8px 9px;box-sizing:border-box}
+.wgrid .wh{border-top:0;background:var(--shell-top,#F6F8F9);display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.wgrid .wh.is-today{box-shadow:inset 0 -3px 0 var(--teal)}
+.wgrid .wh.is-closed{color:var(--ink-3)}
+.whday{font:600 14px var(--body);color:var(--ink);padding:0;text-align:left;text-decoration:underline dotted transparent;text-underline-offset:3px}
+.whday:hover{text-decoration-color:var(--ink-3)}
+.whday span{font-weight:400;color:var(--ink-3);margin-left:2px}
+.wh .er{font-style:normal;font-size:11px;font-weight:600;color:var(--teal);border:1px solid color-mix(in srgb,var(--teal) 40%,transparent);border-radius:4px;padding:0 4px;margin-left:2px}
+.wh .chip{font-size:11.5px !important;padding:1px 7px !important}
+.wev{flex-basis:100%;font-size:12px;font-weight:600;color:color-mix(in srgb,var(--gold) 62%,#000)}
+.wgrid .wl{grid-column:1;border-left:0;font-size:13px;font-weight:600;color:var(--ink-2);display:flex;gap:7px;align-items:flex-start;background:var(--shell-top,#F6F8F9)}
+.wgrid .wl .dot,.wclab .dot{margin-top:5px}
+.wgrid .wl:first-child{border-top:1px solid var(--line)}
+.wc{display:flex;flex-direction:column;gap:5px;font-size:13px}
+.wclab{display:none}
+.wc.wclosed{align-items:center;justify-content:center;text-align:center;color:var(--ink-3);font-size:13px;
+  background:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--ink) 3%,transparent) 8px 16px)}
+.wc.wdn{background:color-mix(in srgb,#FAF2E2 55%,var(--card))}
+.wc.woff{color:var(--ink-3);font-size:12.5px;gap:2px}
+.wc.woff .linkbtn{align-self:flex-start;font-size:12.5px}
+.wc.wskipped .wskiptag{font-size:12.5px;color:var(--ink-3)}
+.wstep{display:flex;align-items:stretch;gap:4px}
+.wstep button{flex:none;width:28px;border:1px solid var(--line-2);border-radius:7px;background:var(--card);color:var(--ink-2);font-size:15px;line-height:1;padding:0}
+.wstep button:hover{border-color:var(--teal);color:var(--teal)}
+.wcode{flex:1;min-width:0;text-align:center;font-weight:600;font-size:13px;padding:4px 2px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:color-mix(in srgb,var(--c) 11%,#fff);color:color-mix(in srgb,var(--c) 58%,#14202A)}
+.wcode.sugg{background:transparent;border:1px dashed color-mix(in srgb,var(--c) 40%,transparent)}
+.wtitle{font-size:12px;color:var(--ink-2);line-height:1.3}
+.wrc{font-size:12px;color:var(--ink-2)}
+.wfree{width:100%;box-sizing:border-box;border:1px solid var(--line-2);border-radius:7px;padding:4px 7px;font-size:13px;background:var(--card)}
+.wnote,.wnotes{width:100%;box-sizing:border-box;resize:none;overflow:hidden;min-height:30px;border:1px solid var(--line);border-radius:7px;
+  padding:5px 7px;font:inherit;font-size:13px;line-height:1.4;background:var(--card);color:var(--ink)}
+.wnote:focus,.wnotes:focus,.wfree:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 2px color-mix(in srgb,var(--teal) 14%,transparent)}
+.wnote:placeholder-shown,.wnotes:placeholder-shown{border-style:dashed}
+.wskip{align-self:flex-end;font-size:11.5px;color:var(--ink-3);padding:0 2px;text-decoration:underline dotted;text-underline-offset:2px}
+.wskip:hover{color:var(--ink)}
+.wc .recur{margin:0;font-size:12.5px}
+@media (max-width:760px){
+  .wgrid{display:block;border:0;background:none;overflow:visible}
+  .wgrid > *{border:0;padding:0}
+  .wgrid .wl{display:none}
+  .wgrid .wh{margin:18px 0 6px;background:none;padding:0;box-shadow:none !important}
+  .wgrid .wh.is-today .whday{color:var(--teal)}
+  .whday{font-size:17px}
+  .wc{background:var(--card);border:1px solid var(--line) !important;border-radius:10px;padding:9px 11px !important;margin-bottom:6px;font-size:14px}
+  .wclab{display:flex;gap:7px;font-weight:600;font-size:13.5px;color:var(--ink-2)}
+  .wc.wclosed{min-height:44px}
+  .wstep button{width:40px;min-height:40px}
+  .wcode{font-size:15px;padding:8px 4px}
+  .wnote,.wnotes,.wfree{font-size:16px}
+}
+@media print{
+  .wgrid{border-color:#999}
+  .wstep button,.wskip,.wc.woff .linkbtn{display:none}
+  .wnote,.wnotes{border:0;padding:0}
+  .wnote:placeholder-shown,.wnotes:placeholder-shown{display:none}
+}
+
+/* Now / Next, under the tabs where there is no day sidebar */
+/* v169: groups and gradebook notes on a lesson card (links.js) */
+.gbn{margin-top:8px;line-height:1.5;font-size:12.5px;color:var(--ink-2)}
+.gbn code{font-family:var(--mono);font-weight:700;color:var(--ink)}
+.grp{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:2px 12px;font-size:13.5px}
+.grp summary{cursor:pointer;min-height:34px;display:flex;align-items:center;gap:8px;font-weight:600}
+.grpn{font-weight:400;font-size:12px;color:var(--ink-3)}
+.grp ul{list-style:none;margin:0 0 8px;padding:0}
+.grp li{padding:5px 0;border-top:1px solid var(--line);line-height:1.45}
+.grpw{font-size:12px;color:var(--ink-3)}
+.grpk{display:block;color:var(--ink-2)}
+/* v169: the Year tab */
+.yhead .hint{margin:4px 0 12px}
+.ystripwrap{overflow-x:auto;padding:0 0 4px}
+.ystrip{position:relative;display:grid;gap:2px 1px;align-items:stretch;font-size:11px}
+.ymon{grid-column-end:span 4;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap;padding-left:2px;border-left:1.5px solid var(--line)}
+.ylab{grid-column:1;position:sticky;left:0;z-index:1;background:var(--card);display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding-right:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ylab a{color:inherit;text-decoration:none}
+.ylab .dot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:0 0 auto}
+.ylab.ysmall{font-size:10.5px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);padding-left:15px}
+.ycell,.yguide,.ycal{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;color:var(--ink);min-height:26px;border-radius:3px;position:relative}
+.ycal{min-height:12px}
+.yguide{min-height:14px;font-size:9.5px;font-weight:500;color:var(--ink-2)}
+.ycell.ydone.yodd{background:color-mix(in srgb,var(--c) 62%,var(--card))}
+.ycell.ydone.yeven{background:color-mix(in srgb,var(--c) 38%,var(--card))}
+.ycell.yplan{border:1.5px dashed color-mix(in srgb,var(--c) 70%,var(--card))}
+.ycell.yplan.yodd{background:color-mix(in srgb,var(--c) 20%,var(--card))}
+.ycell.yplan.yeven{background:color-mix(in srgb,var(--c) 8%,var(--card))}
+.yguide.yodd{background:color-mix(in srgb,var(--ink) 16%,var(--card))}
+.yguide.yeven{background:color-mix(in srgb,var(--ink) 7%,var(--card))}
+.yoff{background:repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 5px)}
+.ycal.ypart{background:linear-gradient(to top,var(--line) 0 3px,transparent 3px)}
+.yev{display:block;width:7px;height:7px;background:var(--ink-2);transform:rotate(45deg)}
+.ynow{box-shadow:0 0 0 2px var(--ink)}
+.ycal.ynow{box-shadow:none;background:linear-gradient(var(--ink),var(--ink)) center/3px 100% no-repeat}
+.ykey{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--ink-2)}
+.ykey span{display:inline-flex;align-items:center;gap:6px}
+.ykey .k{display:inline-block;width:18px;height:12px;border-radius:3px;--c:var(--ink-2);min-height:0;box-sizing:border-box}
+.ykey .k.yev2{width:7px;height:7px;background:var(--ink-2);transform:rotate(45deg);border-radius:0;margin:0 5px}
+.ysub h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ysub h2 .dot{width:11px;height:11px;border-radius:50%;background:var(--c)}
+.ysay{margin:6px 0 4px;padding-left:20px;line-height:1.55;font-size:15px}
+.ysay li{margin:3px 0}
+.ydet{margin-top:8px}
+.ydet summary{cursor:pointer;font-size:13px;color:var(--ink-2);min-height:28px}
+.ytable .yhere td{font-weight:700;background:color-mix(in srgb,var(--c) 14%,transparent)}
+.ymuted{color:var(--ink-3);font-weight:400;font-size:.92em}
+.ywarn{color:var(--bad,#b3261e);font-size:.9em}
+.yahead ul{list-style:none;margin:6px 0 0;padding:0;columns:2 280px;column-gap:28px}
+.yahead li{padding:5px 0;border-bottom:1px solid var(--line);break-inside:avoid;font-size:14px}
+.ydate{display:inline-block;min-width:92px;font-family:var(--mono);font-size:12.5px;color:var(--ink-2)}
+@media print{.ystripwrap{overflow:visible}.ystrip{-webkit-print-color-adjust:exact;print-color-adjust:exact}.ydet{display:none}.ydet[open]{display:block}}
+.nownext{display:flex;flex-wrap:wrap;gap:2px 16px;width:100%;text-align:left;margin:0 0 8px;padding:7px 12px;border-radius:8px;
+  background:var(--suite-accent-soft,#E7F0EE);border:1px solid color-mix(in srgb,var(--teal) 25%,transparent);font-size:14px;color:var(--ink);line-height:1.35}
+.nownext[hidden]{display:none}
+.nownext b{font-weight:700;margin-right:2px}
+.nownext .nnmeta{color:var(--ink-3);font-size:13px}
+.nownext .nnpart{min-width:0}
+
+/* ---------- v169: settings ---------- */
+.setrow .ghost.sm,.ghost.sm{padding:6px 12px;font-size:13px;min-height:0}
+.blockrow .bt{width:118px;flex:0 0 118px;font-family:var(--body)}
+.blockrow .grip{cursor:grab;color:var(--ink-3);font-size:15px;letter-spacing:-3px;padding:4px 6px 4px 0;user-select:none;flex:none}
+.blockrow .mv{width:30px;height:30px;border:1px solid var(--line-2);border-radius:8px;background:var(--card);color:var(--ink-2);flex:none;line-height:1}
+.blockrow .mv:hover:not(:disabled){border-color:var(--teal);color:var(--teal)}
+.blockrow .mv:disabled{opacity:.35;cursor:default}
+.blockrow.dragging{opacity:.45}
+.blockrow.dropbefore{box-shadow:0 -3px 0 var(--teal)}
+.blockrow.dropafter{box-shadow:0 3px 0 var(--teal)}
+@media (pointer:coarse){.blockrow .grip{display:none}.blockrow .mv{width:40px;height:40px}}
+.seth3{font-size:14px;font-weight:600;margin:18px 0 6px}
+.setlist{list-style:none;margin:0 0 10px;padding:0}
+.setlist li,#closelist li{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.setlist li:first-child{border-top:0}
+.setlist .setmain{font-weight:500;flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.setlist .setmeta{font-size:13px;color:var(--ink-3)}
+.setlist .del,#closelist .del{margin-left:auto}
+.setnone{color:var(--ink-3);font-size:13.5px}
+.addrow,.calrow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:6px 0 4px}
+.addrow > input[type=text]{flex:1 1 220px;min-width:0}
+.addrow input,.addrow select,.calrow input,.calrow select{border:1px solid var(--line-2);border-radius:8px;padding:7px 9px;background:var(--card);font-size:14px;min-height:36px}
+.cf{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.cf small{font-weight:400;color:var(--ink-3)}
+.dowpick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13.5px}
+.dowpick label{display:inline-flex;gap:4px;align-items:center}
 </style>
 <script src="../suite-migrate.js"></script>
 <link rel="manifest" href="manifest.json">
@@ -541,8 +710,10 @@ dialog.sheet::backdrop{background:rgba(30,20,12,.5)}
     <nav class="tabs" role="tablist" aria-label="Views">
       <button class="tab" role="tab" data-view="today" aria-controls="main" aria-selected="true">Today</button>
       <button class="tab" role="tab" data-view="week" aria-controls="main" aria-selected="false">Week</button>
+      <button class="tab" role="tab" data-view="year" aria-controls="main" aria-selected="false">Year</button>
       <button class="tab" role="tab" data-view="settings" aria-controls="main" aria-selected="false">Settings</button>
     </nav>
+    <button type="button" class="nownext" id="nownext" hidden></button>
   </div>
 </header>
 
@@ -654,8 +825,47 @@ const YEAR = {
     '2027-04-09':'Grading Day','2027-05-31':'Memorial Day'
   },
   /* Early release for PD is every Wednesday. Add one-off dates here if any come up. */
-  earlyExtra:[]
+  earlyExtra:[],
+  earlyDow:[3],
+  /* assessment windows and other dated events: [{id, label, from, to}] */
+  events:[]
 };
+/* v169: the calendar above is only the starting point. Settings → School
+   year edits a copy kept in the planner's settings (S.calendar), which
+   syncs with everything else; applyCalendar() lays it over YEAR before
+   every draw, so a pull from another device takes effect at once.
+   "Start a new school year" writes a fresh one. */
+const YEAR_DEFAULT = JSON.parse(JSON.stringify(YEAR));
+function calSource(){
+  const c = S && S.calendar;
+  return (c && typeof c==='object' && /^\d{4}-\d{2}-\d{2}$/.test(c.first||'') && /^\d{4}-\d{2}-\d{2}$/.test(c.last||'')) ? c : YEAR_DEFAULT;
+}
+function applyCalendar(){
+  const c = calSource();
+  YEAR.label = String(c.label||'');
+  YEAR.first = c.first; YEAR.last = c.last;
+  YEAR.closed = (c.closed && typeof c.closed==='object') ? Object.assign({}, c.closed) : {};
+  YEAR.earlyExtra = Array.isArray(c.earlyExtra) ? c.earlyExtra.slice() : [];
+  YEAR.earlyDow = Array.isArray(c.earlyDow) ? c.earlyDow.map(Number) : [3];
+  YEAR.events = Array.isArray(c.events) ? c.events.filter(e=>e && e.from).map(e=>Object.assign({}, e)) : [];
+}
+/* the copy Settings edits; made on the first change */
+function ensureCal(){
+  if(!S.calendar || calSource()!==S.calendar) S.calendar = JSON.parse(JSON.stringify(YEAR_DEFAULT));
+  const c = S.calendar;
+  if(!c.closed || typeof c.closed!=='object') c.closed = {};
+  if(!Array.isArray(c.earlyExtra)) c.earlyExtra = [];
+  if(!Array.isArray(c.earlyDow)) c.earlyDow = [3];
+  if(!Array.isArray(c.events)) c.events = [];
+  return c;
+}
+function calChanged(){ persistSettings(); applyCalendar(); invalidateDayCache(); }
+const isEarly = (d,k) => (YEAR.earlyDow||[]).indexOf(d.getDay())>=0 || (YEAR.earlyExtra||[]).indexOf(k)>=0;
+/* a day of this school year: days before its first day (last year's) are
+   kept, but nothing carries forward from them */
+const inYear = k => !YEAR.first || k >= YEAR.first;
+/* the dated events on a day (assessment windows and the like) */
+function eventsOn(k){ return (YEAR.events||[]).filter(e=>e.from<=k && (e.to||e.from)>=k); }
 
 const forced = new Set();
 
@@ -667,13 +877,13 @@ function dayStatus(d){
   /* A day you actually saved a plan for stays open, whatever the district
      calendar says — otherwise the closed-day panel hid the plan you'd
      written the moment you reloaded (`forced` only lives in memory). */
-  if(DAYS[k] && DAYS[k].saved)   return {school:true, early: d.getDay()===3 || YEAR.earlyExtra.indexOf(k)>=0};
-  if(forced.has(k))              return {school:true, early: d.getDay()===3 || YEAR.earlyExtra.indexOf(k)>=0};
+  if(DAYS[k] && DAYS[k].saved)   return {school:true, early: isEarly(d,k)};
+  if(forced.has(k))              return {school:true, early: isEarly(d,k)};
   if(d.getDay()===0||d.getDay()===6) return {school:false, label:'Weekend'};
   if(YEAR.closed[k])             return {school:false, label:YEAR.closed[k]};
   if(k < YEAR.first)             return {school:false, label:'Before the first day of school', outside:true};
   if(k > YEAR.last)              return {school:false, label:'After the last day of school', outside:true};
-  return {school:true, early: d.getDay()===3 || YEAR.earlyExtra.indexOf(k)>=0};
+  return {school:true, early: isEarly(d,k)};
 }
 function nextSchoolDay(from, dir){
   let d = addDays(from, dir);
@@ -763,6 +973,7 @@ function lastTaught(sb, beforeKey){
   let hit = null;
   for(const k of sortedDayKeys()){
     if(k >= beforeKey) continue;
+    if(!inYear(k)) break;                  /* last year's days start nothing */
     const rec = DAYS[k];
     if(!rec || rec.noSchool || rec.saved===false) continue;
     const e = rec.entries && rec.entries[sb.id];
@@ -939,15 +1150,18 @@ const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 let firstDrawn = false;
 function render(){
   if(!firstDrawn) return;
+  applyCalendar();
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected', String(t.dataset.view===view)));
   renderJar();
   if(view==='today') renderToday();
   else if(view==='week') renderWeek();
+  else if(view==='year') renderYear();
   else renderSettings();
+  paintNowNext();
 }
 
 function renderJar(){
-  const n = Object.values(DAYS).filter(d=>d.saved && !d.noSchool).length;
+  const n = Object.keys(DAYS).filter(k=>inYear(k) && DAYS[k] && DAYS[k].saved && !DAYS[k].noSchool).length;
   const inCycle = n % 20, full = Math.floor(n/20);
   let marbles='';
   for(let i=0;i<inCycle;i++){
@@ -963,6 +1177,97 @@ function renderJar(){
 }
 
 /* ---------- Today ---------- */
+/* v169: what each state means, said under the date (it was only in a note
+   under the Save button, which the wide layout hides) */
+function statusText(k){
+  return k==='saved' ? 'Saved: this day counts. The next day picks up from here, and edits save as you type.'
+       : k==='draft' ? 'Draft: your changes are kept, but the next day’s lessons don’t move on until you save.'
+       : 'Suggested: the planner’s guess from the last day taught. Change anything to keep it as a draft, or save it.';
+}
+/* recurring notes (Settings) that fall on a date: the day's own (sid ''),
+   or one subject's */
+function recurFor(dk, sid){
+  const dow = parseKey(dk).getDay();
+  return (Array.isArray(S.recurring) ? S.recurring : []).filter(r=>r && (r.dow||[]).indexOf(dow)>=0 && (r.sid||'')===(sid||'') && (!r.sid || sub(r.sid)));
+}
+function recurHTML(dk, sid){
+  const list = recurFor(dk, sid);
+  return list.length ? `<ul class="recur" aria-label="Every week">${list.map(r=>`<li><span class="rcicon" aria-hidden="true">↻</span>${esc(r.text)}</li>`).join('')}</ul>` : '';
+}
+/* ---- copy a plan forward ----
+   The same weekday last week (or up to eight weeks back) with notes on
+   it: the day's notes, each lesson's notes and the notes on the plain
+   blocks. Only empty boxes are filled; the day's notes are added to. */
+function hasNotes(rec){
+  if(!rec) return false;
+  if(String(rec.notes||'').trim()) return true;
+  if(rec.blockNotes && Object.keys(rec.blockNotes).length) return true;
+  return Object.values(rec.entries||{}).some(e=>e && String(e.note||'').trim());
+}
+function lastSameWeekday(dk){
+  for(let w=1; w<=8; w++){
+    const k = key(addDays(parseKey(dk), -7*w));
+    if(!inYear(k)) return null;
+    const rec = DAYS[k] || PENDING[k];
+    if(rec && !rec.noSchool && hasNotes(rec)) return {k, rec};
+  }
+  return null;
+}
+function copyNotesFrom(src){
+  const was = JSON.stringify({notes:draft.notes, blockNotes:draft.blockNotes||null,
+    entries:Object.fromEntries(Object.entries(draft.entries).map(([id,e])=>[id,e.note||'']))});
+  let n = 0;
+  const from = String(src.rec.notes||'').trim();
+  if(from && String(draft.notes||'').indexOf(from)<0){ draft.notes = String(draft.notes||'').trim() ? draft.notes.replace(/\s*$/,'')+'\n'+from : from; n++; }
+  Object.entries(src.rec.entries||{}).forEach(([id,e])=>{
+    const mine = draft.entries[id];
+    if(mine && e && String(e.note||'').trim() && !String(mine.note||'').trim()){ mine.note = e.note; n++; }
+  });
+  Object.entries(src.rec.blockNotes||{}).forEach(([k,v])=>{
+    if(!draft.blockNotes) draft.blockNotes = {};
+    if(!draft.blockNotes[k]){ draft.blockNotes[k] = v; n++; }
+  });
+  if(!n){ toast('Nothing to copy: those boxes already have notes'); return; }
+  touch(); renderToday();
+  const d = parseKey(src.k);
+  toastUndo(`Copied ${n} note${n===1?'':'s'} from ${DOW[d.getDay()]} ${d.getMonth()+1}/${d.getDate()}`, ()=>{
+    const w = JSON.parse(was);
+    draft.notes = w.notes; if(w.blockNotes) draft.blockNotes = w.blockNotes; else delete draft.blockNotes;
+    Object.entries(w.entries).forEach(([id,v])=>{ if(draft.entries[id]) draft.entries[id].note = v; });
+    touch(); renderToday(); toast('Put back');
+  });
+}
+/* school days from a to b, not counting a */
+function schoolDaysBetween(a, b){
+  let n=0, d=parseKey(a);
+  for(let i=0;i<200;i++){ d=addDays(d,1); if(key(d)>b) break; if(dayStatus(d).school) n++; }
+  return n;
+}
+/* what's on, or coming up in the next two weeks: assessment windows from
+   Settings, and grading days from the calendar */
+function upcomingFor(dk, days){
+  const out = [], end = key(addDays(parseKey(dk), days||14));
+  (YEAR.events||[]).forEach(e=>{
+    const to = e.to||e.from;
+    if(e.from<=dk && to>=dk) out.push({k:e.from, now:true, text:`${e.label}${to!==e.from?` (until ${shortDate(to)})`:''}`});
+    else if(e.from>dk && e.from<=end) out.push({k:e.from, text:`${e.label} starts ${rangeLabel(e.from)}`});
+  });
+  Object.keys(YEAR.closed).forEach(k=>{
+    if(/grading/i.test(YEAR.closed[k]) && k>dk && k<=end) out.push({k, text:`${YEAR.closed[k]} ${rangeLabel(k)}`});
+  });
+  return out.sort((a,b)=>a.k.localeCompare(b.k)).map(x=>{
+    if(x.now) return x;
+    const n = schoolDaysBetween(dk, x.k);
+    return Object.assign(x, {text: x.text + (n>0 ? ` · ${n} school day${n===1?'':'s'} away` : '')});
+  });
+}
+function dayExtrasHTML(dk){
+  const up = upcomingFor(dk);
+  const src = lastSameWeekday(dk);
+  const d = src && parseKey(src.k);
+  return (up.length ? `<ul class="dayalerts">${up.map(x=>`<li class="${x.now?'now':''}">${esc(x.text)}</li>`).join('')}</ul>` : '')
+    + (src ? `<button type="button" class="linkbtn" id="copyfwd">Copy notes from last ${esc(DOW[d.getDay()])} (${d.getMonth()+1}/${d.getDate()})</button>` : '');
+}
 function renderToday(){
   const dk = key(cursor);
   if(!draft || draft.__key!==dk){ draft = buildDraft(dk); draft.__key = dk; dirty=false; }
@@ -971,11 +1276,11 @@ function renderToday(){
   const st = dayStatus(cursor);
   const isDraft = !draft.saved && !!PENDING[dk];
   const status = !st.school ? `<span class="chip off">${esc(st.label)}</span>`
-               : draft.saved ? `<span class="chip saved">Saved</span>`
-               : isDraft     ? `<span class="chip draft">Draft</span>`
-                             : `<span class="chip draft">Suggested</span>`;
+               : draft.saved ? `<span class="chip saved" title="${esc(statusText('saved'))}">Saved</span>`
+               : isDraft     ? `<span class="chip draft" title="${esc(statusText('draft'))}">Draft</span>`
+                             : `<span class="chip draft" title="${esc(statusText('suggested'))}">Suggested</span>`;
   const early = st.school && st.early
-    ? `<div class="banner">Early release — Wednesdays run a shortened day for PD.</div>` : '';
+    ? `<div class="banner">Early release${(YEAR.earlyDow||[]).indexOf(cursor.getDay())>=0 ? ` — ${esc(DOW[cursor.getDay()])}s run a shortened day for PD` : ''}.</div>` : '';
 
   main.innerHTML = `
     <div class="datenav">
@@ -986,6 +1291,7 @@ function renderToday(){
           <span>${longDate(cursor)}${isToday(cursor)?' · today':''}</span>
           <input type="date" id="jumpdate" value="${dk}" aria-label="Jump to a date">
         </label>
+        ${st.school ? `<div class="statusnote">${statusText(draft.saved ? 'saved' : isDraft ? 'draft' : 'suggested')}</div>` : ''}
       </div>
       <button class="arrow" data-nav="1" aria-label="Next day">›</button>
       ${isToday(cursor)?'':'<button class="todaybtn" id="gotoday">Today</button>'}
@@ -994,6 +1300,8 @@ function renderToday(){
     ${!st.school ? '' : `
     <div class="panel daynotes">
       <h2>Day notes</h2>
+      ${dayExtrasHTML(dk)}
+      ${recurHTML(dk,'')}
       <textarea class="notes" id="notes" placeholder="Assemblies, changes, reminders">${esc(draft.notes)}</textarea>
       <div class="flags">${FLAGS.map(f=>`<button class="flag" data-flag="${esc(f)}" aria-pressed="${draft.flags.includes(f)}">${esc(f)}</button>`).join('')}</div>
     </div>`}
@@ -1022,12 +1330,11 @@ function renderToday(){
 
       <div class="savebar">
         <button class="primary" id="save">${draft.saved?'Update this day':'Save this day'}</button>
+        <button class="ghost" id="prepbtn">${window.PlannerPrep ? esc(window.PlannerPrep.label(dk)) : 'Prep for tomorrow'}</button>
         <button class="ghost" id="copysub">Copy sub-friendly plan</button>
         <button class="ghost" id="dayschedule">${Array.isArray(draft.blocks)&&draft.blocks.length?'This day’s schedule (changed)':'Change this day’s schedule'}</button>
         <button class="ghost" id="setoff">No school</button>
-        <span class="savenote">${draft.saved
-          ? 'Edits save automatically.'
-          : 'Kept as a draft as you type. Saving is what moves tomorrow’s lessons on.'}</span>
+
       </div>`}
 
     ${(!st.school || hasTemplate) ? '' : `
@@ -1047,6 +1354,7 @@ function renderToday(){
   markNow();
   if(window.DayView) window.DayView.afterToday();   /* the day laid out (was suite-boot.js) */
   if(window.PlannerMaterials) window.PlannerMaterials.afterToday();   /* each lesson's materials */
+  if(window.PlannerLinks) window.PlannerLinks.afterToday();   /* groups and gradebook notes (links.js) */
 }
 
 /* on a screen 1100px wide or more, a sidebar beside the lessons holds
@@ -1074,7 +1382,7 @@ function agendaHTML(){
     const sb = subj(b.s), e = sb && draft.entries[b.s];
     const skip = !!(e && !e.taught), done = !!(e && e.taught && draft.saved);
     return `<li><button type="button" class="ag${sb?' lesson':''}${skip?' skipped':''}" data-sid="${sb?esc(b.s):''}" data-bk="${esc(b.t+'|'+b.l)}" data-span="${esc(b.t+'–'+(blockEnd(blocks,i)||''))}">`+
-      `<time>${esc(b.t)}</time><span class="dot" style="--c:${sb?esc(sb.color):'transparent'}"></span><span class="nm">${esc(b.l)}</span>`+
+      `<time>${esc(b.t)}</time><span class="dot" style="--c:${sb?esc(sb.color):'transparent'}"></span><span class="nm"${b.n?` title="${esc(b.n)}"`:''}>${esc(b.l)}</span>`+
       `${skip?'<span class="agnote">skipped</span>':''}${done?'<span class="tick" aria-label="taught">✓</span>':''}</button></li>`;
   }).join('');
   return `<section class="agenda" aria-label="The day"><div class="aghead"><b>The day</b><span>${esc(head)}</span></div><ol>${rows}</ol></section>`;
@@ -1156,7 +1464,56 @@ function markNow(){
     if(nm){ const tag=document.createElement('span'); tag.className='nowtag'; tag.textContent='Now'; nm.appendChild(tag); }
   });
 }
-setInterval(()=>{ if(view==='today') markNow(); }, 60000);
+setInterval(()=>{ if(view==='today') markNow(); paintNowNext(); }, 60000);
+
+/* v169: Now / Next. On a screen without the day's sidebar (a phone, a
+   tablet, a narrow window), a strip under the tabs says what is on now and
+   what is next, on every tab, during the school day. Tap it to go to
+   today and that block. */
+function nowNext(){
+  const now = (window.PlannerDay && window.PlannerDay.__now) ? window.PlannerDay.__now() : new Date();
+  if(!dayStatus(now).school) return null;
+  const blocks = blocksFor(now).filter(b=>mins(b.t)!=null);
+  if(!blocks.length) return null;
+  const m = now.getHours()*60 + now.getMinutes();
+  const first = mins(blocks[0].t), lastStart = mins(blocks[blocks.length-1].t);
+  if(m < first-60 || m >= lastStart+15) return null;
+  let cur = null, next = null;
+  blocks.forEach((b,i)=>{
+    const st = mins(b.t), en = blocks[i+1] ? mins(blocks[i+1].t) : st+15;
+    if(m>=st && m<en) cur = {b, en:blocks[i+1] ? blocks[i+1].t : ''};
+    if(!next && st>m) next = b;
+  });
+  return {cur, next};
+}
+function paintNowNext(){
+  const el = document.getElementById('nownext');
+  if(!el || !firstDrawn) return;
+  const nn = sideWide() ? null : nowNext();
+  if(!nn || (!nn.cur && !nn.next)){ el.hidden = true; return; }
+  const part = (lab, b, extra) => `<span class="nnpart"><b>${lab}</b> ${esc(b.l)}${extra?` <span class="nnmeta">${esc(extra)}</span>`:''}</span>`;
+  el.innerHTML = (nn.cur ? part('Now', nn.cur.b, nn.cur.en ? `until ${nn.cur.en}` : '') : '')
+               + (nn.next ? part('Next', nn.next, nn.next.t) : '');
+  el.setAttribute('aria-label', el.textContent.replace(/\s+/g,' ').trim() + '. Go to it.');
+  el.hidden = false;
+  el.dataset.bk = nn.cur ? (nn.cur.b.t+'|'+nn.cur.b.l) : (nn.next.t+'|'+nn.next.l);
+  el.dataset.sid = nn.cur ? (nn.cur.b.s||'') : (nn.next.s||'');
+}
+window.addEventListener('resize', ()=>{ clearTimeout(window.__nnT); window.__nnT=setTimeout(paintNowNext,150); });
+function renderYear(){ main.innerHTML = '<div class="panel"><h2>The year</h2></div>'; }
+document.getElementById('nownext').onclick = ()=>{
+  const el = document.getElementById('nownext');
+  const sid = el.dataset.sid, bk = el.dataset.bk;
+  if(view!=='today' || !isToday(cursor)){ stashDraft(); cursor = new Date(); draft = null; view = 'today'; render(); }
+  setTimeout(()=>{
+    const card = sid && main.querySelector(`.sub [data-skip="${CSS.escape(sid)}"]`);
+    const to = card ? card.closest('.sub') : main.querySelector(`.dayrow[data-bk="${CSS.escape(bk)}"]`);
+    if(!to) return;
+    const top = to.getBoundingClientRect().top + window.scrollY - (document.querySelector('header').offsetHeight + 10);
+    window.scrollTo({top, behavior:'smooth'});
+    to.classList.remove('agflash'); void to.offsetWidth; to.classList.add('agflash');
+  }, 60);
+};
 
 /* the day's block list is added by DayView (below, in its own script) */
 function cardHTML(sb){ const html = cardBase(sb); return window.DayView ? window.DayView.cardBlocks(sb, html) : html; }
@@ -1185,10 +1542,11 @@ function cardBase(sb){
         >${e.taught?'Skip':'Skipped'}</button>
       </div>
       ${control}
+      ${recurHTML(key(cursor), sb.id)}
+      <textarea class="subnote" data-note="${sb.id}" rows="2"
+             placeholder="Your plan: pages, groups, what to reteach"
+             aria-label="Your notes for ${esc(sb.name)}">${esc(e.note||'')}</textarea>
       <div class="prov">${esc(provenance(sb, key(cursor)))}</div>
-      <textarea class="subnote" data-note="${sb.id}" rows="1"
-             placeholder="Add specifics — pages, groups, what to reteach"
-             aria-label="Notes for ${esc(sb.name)}">${esc(e.note||'')}</textarea>
       <div class="mats" data-mats="${sb.id}"></div>
     </article>`;
 }
@@ -1248,6 +1606,9 @@ function wireToday(){
   if(sv) sv.onclick=()=>{ commitDay(true); render(); toast('Saved — tomorrow will pick up from here'); };
 
   const cs=document.getElementById('copysub'); if(cs) cs.onclick=copySubPlan;
+  const pb=document.getElementById('prepbtn'); if(pb) pb.onclick=()=>{ if(window.PlannerPrep) window.PlannerPrep.open(key(cursor)); };
+  const cf=document.getElementById('copyfwd');
+  if(cf) cf.onclick=()=>{ const src=lastSameWeekday(key(cursor)); if(src) copyNotesFrom(src); };
   const dsb=document.getElementById('dayschedule'); if(dsb) dsb.onclick=()=>{ if(window.SubPlans) window.SubPlans.open(key(cursor), 'schedule'); };
   const so=document.getElementById('setoff');
   if(so) so.onclick=()=>{
@@ -1414,24 +1775,163 @@ function go(n){
   draft=null; render();
 }
 
-/* ---------- Week ---------- */
+/* ---------- Week ----------
+   v169: the week as a planning grid, subjects down the side and the five
+   days across. Every cell can be planned in place: − and + step the lesson,
+   an open subject takes its text, and each has its notes box. A day you
+   have not touched shows what it would get (walked forward from the last
+   day taught); the first change to it keeps it as a draft, with the
+   lessons it showed. Saving still happens on Today: a planned day is a
+   draft until then, so nothing here moves the lessons after it on. On a
+   phone the grid becomes one section per day. */
+function weekStart(d){ return addDays(d, -((d.getDay()+6)%7)); }
+/* the record to change for a day of the week grid; an untouched day
+   becomes a draft holding what the grid showed for it */
+function ensureDayRec(dk, proj){
+  if(draft && draft.__key===dk){ return {rec:draft, save:()=>touch()}; }
+  if(DAYS[dk]) return {rec:DAYS[dk], save:()=>{ invalidateDayCache(); queueSave(); }};
+  if(PENDING[dk]) return {rec:PENDING[dk], save:()=>queuePending()};
+  const rec = buildDraft(dk);
+  delete rec.__key;
+  (proj||[]).forEach(p=>{ if(rec.entries[p.sb.id]) rec.entries[p.sb.id].pos = JSON.parse(JSON.stringify(p.pos)); });
+  PENDING[dk] = rec;
+  return {rec, save:()=>queuePending()};
+}
+function weekEntry(rec, sb, dk){
+  if(!rec.entries[sb.id]) rec.entries[sb.id] = {pos:suggest(sb,dk), taught:true, note:''};
+  return rec.entries[sb.id];
+}
+function lessonTitle(sb, pos){
+  try{
+    if(sb.id==='math' && window.RevealPacing && window.RevealPacing.on && window.RevealPacing.on(sb)){
+      const st = window.RevealPacing.find(pos);
+      return st ? st.t : '';
+    }
+  }catch(e){}
+  return '';
+}
 function renderWeek(){
-  const start = addDays(cursor, -((cursor.getDay()+6)%7)); // Monday
+  if(draft){ stashDraft(); draft = null; }
+  const start = weekStart(cursor);
   const days=[0,1,2,3,4].map(i=>addDays(start,i));
+  const pr = weekProjection(days);
+  const subs = inDayOrder(days[0], S.subjects.filter(s=>s.on));
+  const rows = subs.length + 2;                 /* header, day notes, subjects */
+  let cells = '';
+  /* row labels (wide screens) */
+  cells += `<div class="wl" style="grid-row:2;grid-column:1">Day notes</div>`;
+  subs.forEach((sb,r)=>{ cells += `<div class="wl" style="grid-row:${r+3};grid-column:1;--c:${esc(sb.color)}"><span class="dot"></span>${esc(sb.name)}</div>`; });
+  days.forEach((d,c)=>{
+    const dk = key(d), st = dayStatus(d), col = c+2;
+    const rec = DAYS[dk] || PENDING[dk] || null;
+    const state = !st.school ? '' : (DAYS[dk] && DAYS[dk].saved) ? 'saved' : PENDING[dk] ? 'draft' : 'suggested';
+    const chip = !st.school ? `<span class="chip off">${esc(st.label)}</span>`
+      : `<span class="chip ${state==='saved'?'saved':'draft'}" title="${esc(statusText(state))}">${state==='saved'?'Saved':state==='draft'?'Draft':'Suggested'}</span>`;
+    const evs = eventsOn(dk).map(e=>e.label);
+    cells += `<div class="wh ${isToday(d)?'is-today':''} ${st.school?'':'is-closed'}" style="grid-row:1;grid-column:${col}">
+        <button class="whday" data-jump="${dk}" title="Open ${esc(DOW[d.getDay()])} on Today">${DOW[d.getDay()].slice(0,3)} <span>${d.getMonth()+1}/${d.getDate()}</span>${st.school&&st.early?' <i class="er" title="Early release">ER</i>':''}</button>
+        ${chip}
+        ${evs.length ? `<div class="wev">${evs.map(esc).join(' · ')}</div>` : ''}
+      </div>`;
+    if(!st.school){
+      cells += `<div class="wc wclosed" style="grid-row:2 / span ${rows-1};grid-column:${col}">${esc(st.label)}</div>`;
+      return;
+    }
+    const rc = recurFor(dk,'');
+    cells += `<div class="wc wdn" style="grid-row:2;grid-column:${col}">
+        <div class="wclab">Day notes</div>
+        ${rc.length ? `<ul class="recur">${rc.map(r=>`<li><span class="rcicon" aria-hidden="true">↻</span>${esc(r.text)}</li>`).join('')}</ul>` : ''}
+        <textarea class="wnotes" data-wday="${dk}" rows="1" placeholder="Day notes" aria-label="Day notes, ${esc(DOW[d.getDay()])}">${esc(rec ? rec.notes||'' : '')}</textarea>
+      </div>`;
+    const tpl = blocksFor(d);
+    const onDay = new Set(tpl.map(b=>b.s).filter(Boolean));
+    subs.forEach((sb,r)=>{
+      const p = (pr[dk]||[]).find(x=>x.sb===sb);
+      let e = rec && rec.entries && rec.entries[sb.id];
+      const scheduled = !tpl.length || onDay.has(sb.id);
+      const pos = e ? e.pos : p ? p.pos : (sb.schema==='free' ? {text:''} : suggest(sb,dk));
+      const taught = e ? !!e.taught : scheduled;
+      const note = e ? e.note||'' : '';
+      const sid = esc(sb.id);
+      const place = `grid-row:${r+3};grid-column:${col};--c:${esc(sb.color)}`;
+      const lab = `<div class="wclab"><span class="dot"></span>${esc(sb.name)}</div>`;
+      if(!taught && !note){
+        cells += `<div class="wc woff" style="${place}">${lab}<span>${scheduled?'Skipped':'Not on the schedule'}</span>
+          <button class="linkbtn" data-wteach="${dk}|${sid}">${scheduled?'Teach it':'Add it'}</button></div>`;
+        return;
+      }
+      const title = taught ? lessonTitle(sb, pos) : '';
+      const ctrl = sb.schema==='free'
+        ? `<input class="wfree" data-wfree="${dk}|${sid}" value="${esc(pos && pos.text || '')}" placeholder="${esc(e ? 'What we’ll do' : (p && p.pos && p.pos.text) || 'What we’ll do')}" aria-label="${esc(sb.name)}, ${esc(DOW[d.getDay()])}">`
+        : `<div class="wstep">
+             <button data-wstep="${dk}|${sid}|-1" aria-label="Back one for ${esc(sb.name)}, ${esc(DOW[d.getDay()])}">−</button>
+             <span class="wcode${e?'':' sugg'}">${esc(fmt(sb,pos))}</span>
+             <button data-wstep="${dk}|${sid}|1" aria-label="Forward one for ${esc(sb.name)}, ${esc(DOW[d.getDay()])}">+</button>
+           </div>`;
+      cells += `<div class="wc${taught?'':' wskipped'}" style="${place}">${lab}
+          ${taught ? ctrl : `<div class="wskiptag">Skipped</div>`}
+          ${title ? `<div class="wtitle">${esc(title)}</div>` : ''}
+          ${recurFor(dk, sb.id).map(r=>`<div class="wrc">↻ ${esc(r.text)}</div>`).join('')}
+          <textarea class="wnote" data-wnote="${dk}|${sid}" rows="1" placeholder="Notes" aria-label="Notes for ${esc(sb.name)}, ${esc(DOW[d.getDay()])}">${esc(note)}</textarea>
+          <button class="wskip" data-wskip="${dk}|${sid}">${taught?'Skip':'Teach it'}</button>
+        </div>`;
+    });
+  });
   main.innerHTML = `
     <div class="datenav">
       <button class="arrow" data-wk="-7" aria-label="Previous week">‹</button>
       <div class="dateblock">
         <div class="dow">Week of ${MON[start.getMonth()].slice(0,3)} ${start.getDate()}</div>
         <div class="dsub">${longDate(days[4])} ends the week</div>
+        <div class="statusnote">Plan right here: − and + step a lesson, and every box saves as you type. A day you change becomes a draft; saving it on Today is what moves the next day on.</div>
       </div>
       <button class="arrow" data-wk="7" aria-label="Next week">›</button>
     </div>
-    <div class="weekgrid">${(()=>{ const pr=weekProjection(days); return days.map(d=>weekCard(d, pr[key(d)])).join(''); })()}</div>`;
+    <div class="wgrid" style="--rows:${rows}">${cells}</div>`;
+  wireWeek(days, pr);
+}
+function wireWeek(days, pr){
+  const split = v => v.split('|');
   main.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{ cursor=addDays(cursor,+b.dataset.wk); render(); });
   main.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{
-    stashDraft(); cursor=parseKey(b.dataset.jump); draft=null; view='today'; render();
+    stashDraft(); cursor=parseKey(b.dataset.jump); draft=null; view='today'; render(); window.scrollTo(0,0);
   });
+  const sbOf = id => sub(id);
+  main.querySelectorAll('[data-wstep]').forEach(b=>b.onclick=()=>{
+    const [dk,id,dir]=split(b.dataset.wstep), sb=sbOf(id);
+    const {rec,save}=ensureDayRec(dk, pr[dk]); const e=weekEntry(rec,sb,dk);
+    e.pos = +dir>0 ? advance(sb,e.pos) : retreat(sb,e.pos);
+    save(); keepPlace(()=>renderWeek(), b.dataset.wstep);
+  });
+  main.querySelectorAll('[data-wskip],[data-wteach]').forEach(b=>b.onclick=()=>{
+    const [dk,id]=split(b.dataset.wskip||b.dataset.wteach), sb=sbOf(id);
+    const {rec,save}=ensureDayRec(dk, pr[dk]); const e=weekEntry(rec,sb,dk);
+    e.taught = b.dataset.wteach ? true : !e.taught;
+    save(); keepPlace(()=>renderWeek());
+  });
+  main.querySelectorAll('[data-wfree]').forEach(i=>i.oninput=()=>{
+    const [dk,id]=split(i.dataset.wfree), sb=sbOf(id);
+    const {rec,save}=ensureDayRec(dk, pr[dk]); const e=weekEntry(rec,sb,dk);
+    e.pos = Object.assign({}, e.pos, {text:i.value}); save();
+  });
+  main.querySelectorAll('[data-wnote]').forEach(t=>{
+    grow(t);
+    t.oninput=()=>{
+      const [dk,id]=split(t.dataset.wnote), sb=sbOf(id);
+      const {rec,save}=ensureDayRec(dk, pr[dk]); weekEntry(rec,sb,dk).note=t.value; save(); grow(t);
+    };
+  });
+  main.querySelectorAll('[data-wday]').forEach(t=>{
+    grow(t);
+    t.oninput=()=>{ const dk=t.dataset.wday; const {rec,save}=ensureDayRec(dk, pr[dk]); rec.notes=t.value; save(); grow(t); };
+  });
+}
+/* redraw without the page jumping, and give focus back to the button */
+function keepPlace(fn, stepKey){
+  const y = window.scrollY;
+  fn();
+  window.scrollTo(0, y);
+  if(stepKey){ const b = main.querySelector(`[data-wstep="${CSS.escape(stepKey)}"]`); if(b) b.focus({preventScroll:true}); }
 }
 /* subjects in the order of that day's schedule, by each one's first
    block; one with no block that day keeps its usual place, after them.
@@ -1467,53 +1967,104 @@ function weekProjection(days){
   });
   return out;
 }
-function weekCard(d, proj){
-  const dk=key(d), rec=DAYS[dk], st=dayStatus(d);
-  const rows = rec && st.school
-    ? inDayOrder(d, S.subjects.filter(s=>s.on && rec.entries[s.id] && rec.entries[s.id].taught && fmt(s,rec.entries[s.id].pos)!=='—'))
-        .map(s=>`<div class="wrow"><span class="dot" style="--c:${esc(s.color)}"></span><em>${esc(s.name)}</em><b>${esc(fmt(s,rec.entries[s.id].pos))}</b></div>`).join('')
-    : '';
-  const body = !st.school ? `<div class="wrow closedlbl">${esc(st.label)}</div>`
-             : !rec ? (proj && proj.length
-                 ? `<div class="wsugg">${proj.some(p=>p.draft)?'Draft':'Suggested'}</div>` + inDayOrder(d, proj.map(p=>p.sb)).map(sb=>{ const p=proj.find(x=>x.sb===sb);
-                     return `<div class="wrow sugg"><span class="dot" style="--c:${esc(sb.color)}"></span><em>${esc(sb.name)}</em><b>${esc(fmt(sb,p.pos))}</b></div>`; }).join('')
-                 : `<div class="wrow" style="color:var(--ink-3)">Not planned yet</div>`)
-             : rows;
-  return `<button class="wday ${isToday(d)?'is-today':''} ${st.school?'':'is-closed'}" data-jump="${dk}">
-      <h3>${DOW[d.getDay()].slice(0,3)}${st.school&&st.early?' <i>ER</i>':''}</h3>
-      <div class="wd">${d.getMonth()+1}/${d.getDate()}</div>
-      ${body}
-      ${rec && rec.notes && st.school ? `<div class="wnote">${esc(rec.notes)}</div>`:''}
-    </button>`;
-}
-
 /* ---------- Settings ---------- */
 let editDow = 1;   /* the weekday the schedule editor shows (v116: kept when the team code above it went) */
+const SCHEMAS = [
+  ['ul',  'Units and lessons (U3 · L4)'],
+  ['uwd', 'Units, weeks and days (U2 · W1 · D3)'],
+  ['l',   'Lesson numbers (L12)'],
+  ['free','Typed in each day']
+];
+function startFor(schema){
+  return schema==='uwd' ? {unit:1,week:1,day:1} : schema==='ul' ? {unit:1,lesson:1} : schema==='l' ? {lesson:1} : {text:''};
+}
+/* v169: times in the schedule are stored as the planner always has
+   ("1:30", no am/pm, anything under 7 read as afternoon). The editor shows
+   them as clock times with AM and PM and refuses one the store can't hold. */
+function toClock(t){
+  const m = mins(t); if(m==null) return '';
+  return `${pad(Math.floor(m/60))}:${pad(m%60)}`;
+}
+function fromMinutes(m){
+  const h = Math.floor(m/60), mm = m%60;
+  return `${h>12 ? h-12 : h}:${pad(mm)}`;
+}
+function clockLabel(t){
+  const m = mins(t); if(m==null) return '';
+  const h = Math.floor(m/60);
+  return `${h>12?h-12:h}:${pad(m%60)} ${h>=12?'PM':'AM'}`;
+}
 function renderSettings(){
+  /* the editor and its row numbers go in clock order */
+  if(Array.isArray(S.templates[editDow])) S.templates[editDow] = sortBlocks(S.templates[editDow]);
+  const cal = calSource();
+  const recur = Array.isArray(S.recurring) ? S.recurring : [];
   main.innerHTML = `
-    <div class="panel">
+    <div class="panel" id="set-subjects">
       <h2>Subjects</h2>
-      <p class="hint">“Weeks per unit” and “lessons per unit” tell the app when to roll over to the next unit.</p>
+      <p class="hint">“Weeks per unit” and “lessons per unit” tell the app when to roll over to the next unit. Untick <i>Show</i> to hide a subject for now; Remove takes it off the planner.</p>
       ${S.subjects.map(subjectSettings).join('')}
+      <div class="savebar"><button class="ghost" id="addsubject">Add a subject</button></div>
     </div>
 
-    <div class="panel">
+    <div class="panel" id="set-schedule">
       <h2>Daily schedule</h2>
-      <p class="hint">Pick a day, then edit its blocks. Attaching a subject makes that lesson code show up in the timeline.</p>
+      <p class="hint">Pick a day, then edit its blocks. Attaching a subject makes that lesson code show up in the timeline. Drag a block by its handle, or use the arrows, to move it: each block keeps its length and the times after it shift.</p>
       <div class="daypick">
         ${[1,2,3,4,5].map(i=>`<button data-dow="${i}" aria-selected="${i===editDow}">${DOW[i]}</button>`).join('')}
       </div>
-      <div id="blocks">${(S.templates[editDow]||[]).map((b,i)=>blockEditor(b,i)).join('') || '<div class="empty">No blocks yet. Add one below to start building this day.</div>'}</div>
+      <div id="blocks">${(S.templates[editDow]||[]).map((b,i,a)=>blockEditor(b,i,a.length)).join('') || '<div class="empty">No blocks yet. Add one below to start building this day.</div>'}</div>
       <div class="savebar">
         <button class="ghost" id="addblock">Add a block</button>
-        <button class="ghost" id="resetday">Reset to sub-plan schedule</button>
+        <button class="ghost" id="resetday">Reset ${esc(DOW[editDow])} to the built-in schedule</button>
       </div>
     </div>
 
-    <div class="panel">
-      <h2>School year ${esc(YEAR.label)}</h2>
+    <div class="panel" id="set-recurring">
+      <h2>Recurring notes</h2>
+      <p class="hint">Reminders that come back every week, like “Library books due”. They show on the day (or on a subject’s card), in the week plan and in the sub-friendly plan.</p>
+      <ul class="setlist">${recur.length ? recur.map(recurRow).join('') : '<li class="setnone">None yet.</li>'}</ul>
+      <div class="addrow">
+        <input type="text" id="rc-text" maxlength="120" placeholder="Library books due" aria-label="Recurring note">
+        <span class="dowpick" role="group" aria-label="Days">${[1,2,3,4,5].map(i=>`<label><input type="checkbox" data-rcdow="${i}"> ${DOW[i].slice(0,3)}</label>`).join('')}</span>
+        <select id="rc-sid" aria-label="Where it shows"><option value="">On the day</option>${S.subjects.map(s=>`<option value="${esc(s.id)}">On ${esc(s.name)}</option>`).join('')}</select>
+        <button class="ghost" id="rc-add">Add</button>
+      </div>
+    </div>
+
+    <div class="panel" id="set-year">
+      <h2>School year ${esc(cal.label||'')}</h2>
       <p class="hint" id="yearstats"></p>
+      <div class="calrow">
+        <label class="cf"><span>Name</span><input type="text" id="cal-label" value="${esc(cal.label||'')}" maxlength="20"></label>
+        <label class="cf"><span>First day</span><input type="date" id="cal-first" value="${esc(cal.first)}"></label>
+        <label class="cf"><span>Last day</span><input type="date" id="cal-last" value="${esc(cal.last)}"></label>
+        <label class="cf"><span>Early release every</span><select id="cal-early">
+          <option value="">No weekly early release</option>
+          ${[1,2,3,4,5].map(i=>`<option value="${i}" ${(cal.earlyDow||[3]).indexOf(i)>=0?'selected':''}>${DOW[i]}</option>`).join('')}
+        </select></label>
+      </div>
+      <h3 class="seth3">Days off and early releases</h3>
       <ul class="tl" id="closelist"></ul>
+      <div class="addrow">
+        <label class="cf"><span>From</span><input type="date" id="cl-from"></label>
+        <label class="cf"><span>To <small>(optional)</small></span><input type="date" id="cl-to"></label>
+        <label class="cf"><span>What it is</span><input type="text" id="cl-label" maxlength="40" placeholder="Snow make-up day" list="cl-labels"></label>
+        <datalist id="cl-labels"><option value="No School"><option value="Grading Day"><option value="Conferencing Day"><option value="Winter Break"><option value="Spring Break"><option value="Staff In-Service Day"></datalist>
+        <label class="cf"><span>Kind</span><select id="cl-kind"><option value="closed">No school</option><option value="early">Early release</option></select></label>
+        <button class="ghost" id="cl-add">Add</button>
+      </div>
+      <h3 class="seth3">Assessment windows</h3>
+      <p class="hint">iReady diagnostics, ORF checks, report card deadlines. They show on Today, in the week plan and on the Year tab. Grading days above show there too.</p>
+      <ul class="setlist" id="eventlist"></ul>
+      <div class="addrow">
+        <label class="cf"><span>What</span><input type="text" id="ev-label" maxlength="40" placeholder="iReady diagnostic" list="ev-labels"></label>
+        <datalist id="ev-labels"><option value="iReady diagnostic"><option value="ORF check"><option value="Report cards due"><option value="Reveal Benchmark Assessment"><option value="State testing"></datalist>
+        <label class="cf"><span>From</span><input type="date" id="ev-from"></label>
+        <label class="cf"><span>To <small>(optional)</small></span><input type="date" id="ev-to"></label>
+        <button class="ghost" id="ev-add">Add</button>
+      </div>
+      <div class="savebar"><button class="ghost" id="newyear">Start a new school year…</button></div>
     </div>
 
     <div class="panel">
@@ -1526,6 +2077,12 @@ function renderSettings(){
       </div>
     </div>`;
   wireSettings();
+}
+function recurRow(r, i){
+  const days = (r.dow||[]).slice().sort().map(d=>DOW[d].slice(0,3)).join(', ') || 'no days';
+  const where = r.sid ? (sub(r.sid) ? sub(r.sid).name : 'a removed subject') : 'the day';
+  return `<li><span class="setmain">${esc(r.text)}</span><span class="setmeta">Every ${esc(days)} · on ${esc(where)}</span>
+    <button class="del" data-rcdel="${i}" aria-label="Delete “${esc(r.text)}”">×</button></li>`;
 }
 function subjectSettings(sb){
   const lim = sb.schema==='uwd'
@@ -1540,21 +2097,67 @@ function subjectSettings(sb){
       <input type="text" data-set="${sb.id}:curriculum" value="${esc(sb.curriculum)}" style="width:clamp(130px,24vw,240px)" aria-label="Curriculum">
       ${lim}
       <label style="margin-left:auto"><input type="checkbox" data-set="${sb.id}:on" ${sb.on?'checked':''}> Show</label>
+      <button class="ghost sm" data-subdel="${esc(sb.id)}">Remove</button>
     </div>`;
 }
-function blockEditor(b,i){
+function blockEditor(b,i,n){
   const opts = ['<option value="">— no subject —</option>']
     .concat(S.subjects.map(s=>`<option value="${s.id}" ${b.s===s.id?'selected':''}>${esc(s.name)}</option>`)).join('');
-  return `<div class="blockrow">
-      <input class="bt" type="text" data-blk="${i}:t" value="${esc(b.t)}" aria-label="Time"
-             inputmode="numeric" placeholder="8:15">
+  return `<div class="blockrow" data-row="${i}">
+      <span class="grip" draggable="true" data-grip="${i}" title="Drag to move" aria-hidden="true">⋮⋮</span>
+      <input class="bt" type="time" data-blk="${i}:t" value="${esc(toClock(b.t))}" min="07:00" max="18:59" step="300" aria-label="Start time${b.t?`, now ${esc(clockLabel(b.t))}`:''}">
       <input class="bl" type="text" data-blk="${i}:l" value="${esc(b.l)}" aria-label="Block name">
       <select data-blk="${i}:s" aria-label="Subject">${opts}</select>
+      <button class="mv" data-mv="${i}:-1" aria-label="Move ${esc(b.l||'block')} earlier" ${i===0?'disabled':''}>↑</button>
+      <button class="mv" data-mv="${i}:1" aria-label="Move ${esc(b.l||'block')} later" ${i===n-1?'disabled':''}>↓</button>
       <button class="del" data-delblk="${i}" aria-label="Delete ${esc(b.l||'block')}">×</button>
       <input class="bn" type="text" data-blk="${i}:n" value="${esc(b.n||'')}"
              placeholder="Optional reminder shown under this block"
              aria-label="Note for ${esc(b.l||'this block')}">
     </div>`;
+}
+/* Move block `from` to position `to` on a weekday. The day keeps its
+   first start time, and every block keeps its length (the last block,
+   which has no end, counts as 10 minutes), so the times after it shift. */
+function moveBlock(dow, from, to){
+  const arr = sortBlocks(S.templates[dow]||[]);
+  if(to<0 || to>=arr.length || from===to) return;
+  const starts = arr.map(b=>mins(b.t));
+  if(starts.some(m=>m==null)){ toast('Give every block a start time first'); return; }
+  const dur = arr.map((b,i)=> i<arr.length-1 ? Math.max(0, starts[i+1]-starts[i]) : 10);
+  const order = arr.map((_,i)=>i);
+  order.splice(to, 0, order.splice(from,1)[0]);
+  let t = starts[0];
+  const was = JSON.parse(JSON.stringify(S.templates[dow]||[]));
+  const out = order.map(i=>{ const b = Object.assign({}, arr[i], {t:fromMinutes(t)}); t += dur[i]; return b; });
+  if(t > 18*60+59){ toast('That would run the day past 7 PM'); return; }
+  S.templates[dow] = out;
+  persistSettings(); renderSettings();
+  const moved = arr[from];
+  toastUndo(`Moved “${(moved&&moved.l)||'block'}”`, ()=>{ S.templates[dow]=was; editDow=dow; persistSettings(); renderSettings(); toast('Put back'); });
+}
+function closureGroups(){
+  const groups=[];
+  Object.keys(YEAR.closed).sort().forEach(k=>{
+    const g=groups[groups.length-1];
+    /* a run of days with one label, across a weekend */
+    const next = g && nextWeekday(parseKey(g.end));
+    if(g && g.label===YEAR.closed[k] && key(next)===k) { g.end=k; g.keys.push(k); }
+    else groups.push({label:YEAR.closed[k], start:k, end:k, keys:[k], kind:'closed'});
+  });
+  (YEAR.earlyExtra||[]).forEach(k=>groups.push({label:'Early release', start:k, end:k, keys:[k], kind:'early'}));
+  return groups.sort((a,b)=>a.start.localeCompare(b.start));
+}
+function nextWeekday(d){ let x = addDays(d,1); while(x.getDay()===0||x.getDay()===6) x = addDays(x,1); return x; }
+function shortDate(k){ const a=parseKey(k); return `${a.getMonth()+1}/${a.getDate()}`; }
+function rangeLabel(a,b){
+  if(!b || a===b){ const d=parseKey(a); return `${DOW[d.getDay()].slice(0,3)} ${shortDate(a)}`; }
+  return `${shortDate(a)}–${shortDate(b)}`;
+}
+function weekdaysBetween(a,b){
+  const out=[]; let d=parseKey(a); const end=parseKey(b||a);
+  for(let i=0;i<400 && d<=end;i++){ if(d.getDay()!==0 && d.getDay()!==6) out.push(key(d)); d=addDays(d,1); }
+  return out;
 }
 function wireSettings(){
   /* Year progress + the closure list, grouped so repeats collapse. */
@@ -1571,20 +2174,20 @@ function wireSettings(){
     + (done>0&&done<=total ? ` You're ${Math.round(done/total*100)}% through the year.` : '');
 
   const cl=document.getElementById('closelist');
+  const groups = closureGroups();
   if(cl){
-    const groups=[];
-    Object.keys(YEAR.closed).sort().forEach(k=>{
-      const g=groups[groups.length-1];
-      if(g && g.label===YEAR.closed[k] && addDays(parseKey(g.end),1).getTime()===parseKey(k).getTime()) g.end=k;
-      else groups.push({label:YEAR.closed[k], start:k, end:k});
-    });
-    cl.innerHTML = groups.map(g=>{
-      const a=parseKey(g.start), b=parseKey(g.end);
-      const when = g.start===g.end
-        ? `${DOW[a.getDay()].slice(0,3)} ${a.getMonth()+1}/${a.getDate()}`
-        : `${a.getMonth()+1}/${a.getDate()}–${b.getMonth()+1}/${b.getDate()}`;
-      return `<li><time>${esc(when)}</time><div class="tlbody"><div class="tllabel">${esc(g.label)}</div></div></li>`;
-    }).join('');
+    cl.innerHTML = groups.length ? groups.map((g,i)=>
+      `<li><time>${esc(rangeLabel(g.start,g.end))}</time><div class="tlbody"><div class="tllabel">${esc(g.label)}</div></div>
+       <button class="del" data-cldel="${i}" aria-label="Delete ${esc(g.label)} ${esc(rangeLabel(g.start,g.end))}">×</button></li>`).join('')
+      : '<li class="setnone">No days off listed.</li>';
+  }
+  const el=document.getElementById('eventlist');
+  const evs = (YEAR.events||[]).slice().sort((a,b)=>a.from.localeCompare(b.from));
+  if(el){
+    el.innerHTML = evs.length ? evs.map(e=>
+      `<li><span class="setmain">${esc(e.label)}</span><span class="setmeta">${esc(rangeLabel(e.from,e.to))}</span>
+       <button class="del" data-evdel="${esc(e.id)}" aria-label="Delete ${esc(e.label)}">×</button></li>`).join('')
+      : '<li class="setnone">None yet.</li>';
   }
 
   main.querySelectorAll('[data-set]').forEach(el=>{
@@ -1595,15 +2198,95 @@ function wireSettings(){
       if(field==='on'||field==='color'||field==='name') renderSettings();
     };
   });
+  main.querySelectorAll('[data-subdel]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.subdel, i=S.subjects.findIndex(s=>s.id===id);
+    if(i<0) return;
+    const gone=S.subjects[i];
+    if(!confirm(`Remove ${gone.name} from the planner? Days you already planned keep what you wrote, and Undo puts it back.`)) return;
+    S.subjects.splice(i,1);
+    persistSettings(); draft=null; renderSettings();
+    toastUndo(`Removed ${gone.name}`, ()=>{ S.subjects.splice(Math.min(i,S.subjects.length),0,gone); persistSettings(); draft=null; renderSettings(); toast('Put back'); });
+  });
+  document.getElementById('addsubject').onclick=()=>{
+    openSheet(`
+      <h2>Add a subject</h2>
+      <p class="hint">It gets a card on Today and a row in the week plan. Attach it to blocks in the daily schedule to give it a time.</p>
+      <div class="field"><label for="ns-name">Name</label><input type="text" id="ns-name" maxlength="30" placeholder="Social Studies"></div>
+      <div class="field"><label for="ns-cur">Curriculum <small>(optional)</small></label><input type="text" id="ns-cur" maxlength="40" placeholder="Studies Weekly"></div>
+      <div class="field"><label for="ns-kind">How you track where you are</label>
+        <select id="ns-kind">${SCHEMAS.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join('')}</select></div>
+      <div class="field"><label for="ns-col">Colour</label><input type="color" id="ns-col" value="#5E7C8C"></div>
+      <div class="sheetbar"><button class="primary" data-sheet-save>Add subject</button><button class="ghost" data-sheet-cancel>Cancel</button></div>`, el=>{
+      el.querySelector('[data-sheet-save]').onclick=()=>{
+        const name=el.querySelector('#ns-name').value.trim();
+        if(!name){ toast('Give it a name'); return; }
+        const schema=el.querySelector('#ns-kind').value;
+        let id = name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,20) || 'subject';
+        const base=id; let n=2; while(sub(id)) id = base+'-'+(n++);
+        const sb={id, name, curriculum:el.querySelector('#ns-cur').value.trim(), schema, color:el.querySelector('#ns-col').value, start:startFor(schema), on:true};
+        if(schema==='uwd'){ sb.weeksPerUnit=3; sb.daysPerWeek=5; }
+        if(schema==='ul') sb.lessonsPerUnit=10;
+        S.subjects.push(sb);
+        persistSettings(); closeSheet(); draft=null; renderSettings(); toast(`Added ${name}`);
+      };
+    });
+  };
+
   main.querySelectorAll('[data-dow]').forEach(b=>b.onclick=()=>{ editDow=+b.dataset.dow; renderSettings(); });
   main.querySelectorAll('[data-blk]').forEach(el=>{
     el.onchange=()=>{
       const [i,f]=el.dataset.blk.split(':');
+      if(f==='t'){
+        const v = el.value;                         /* "13:30", 24-hour */
+        const m = /^(\d{2}):(\d{2})$/.exec(v);
+        if(v && !m){ toast('That isn’t a time'); renderSettings(); return; }
+        if(m){
+          const at = (+m[1])*60 + (+m[2]);
+          if(at < 7*60 || at > 18*60+59){
+            toast('Times run from 7:00 AM to 6:59 PM'); renderSettings(); return;
+          }
+          S.templates[editDow][+i].t = fromMinutes(at);
+        } else S.templates[editDow][+i].t = '';
+        /* Editing a time can reorder the day, so re-sort and redraw. */
+        S.templates[editDow] = sortBlocks(S.templates[editDow]); persistSettings(); renderSettings(); return;
+      }
       S.templates[editDow][+i][f]=el.value;
-      /* Editing a time can reorder the day, so re-sort and redraw. */
-      if(f==='t'){ S.templates[editDow] = sortBlocks(S.templates[editDow]); persistSettings(); renderSettings(); return; }
       persistSettings();
     };
+  });
+  main.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{
+    const [i,dir]=b.dataset.mv.split(':').map(Number);
+    S.templates[editDow] = sortBlocks(S.templates[editDow]||[]);
+    moveBlock(editDow, i, i+dir);
+  });
+  /* drag by the handle */
+  let dragFrom = null;
+  main.querySelectorAll('[data-grip]').forEach(g=>{
+    g.addEventListener('dragstart', ev=>{
+      dragFrom = +g.dataset.grip;
+      const row = g.closest('.blockrow'); row.classList.add('dragging');
+      try{ ev.dataTransfer.effectAllowed='move'; ev.dataTransfer.setData('text/plain', String(dragFrom)); ev.dataTransfer.setDragImage(row, 20, 20); }catch(e){}
+    });
+    g.addEventListener('dragend', ()=>{ dragFrom=null; main.querySelectorAll('.blockrow').forEach(r=>r.classList.remove('dragging','dropbefore','dropafter')); });
+  });
+  main.querySelectorAll('#blocks .blockrow').forEach(row=>{
+    row.addEventListener('dragover', ev=>{
+      if(dragFrom==null) return;
+      ev.preventDefault();
+      const r=row.getBoundingClientRect(), after = ev.clientY > r.top + r.height/2;
+      main.querySelectorAll('.blockrow').forEach(x=>x.classList.remove('dropbefore','dropafter'));
+      row.classList.add(after?'dropafter':'dropbefore');
+    });
+    row.addEventListener('drop', ev=>{
+      if(dragFrom==null) return;
+      ev.preventDefault();
+      const r=row.getBoundingClientRect(), after = ev.clientY > r.top + r.height/2;
+      let to = +row.dataset.row + (after?1:0);
+      if(to > dragFrom) to--;
+      const from = dragFrom; dragFrom = null;
+      S.templates[editDow] = sortBlocks(S.templates[editDow]||[]);
+      moveBlock(editDow, from, to);
+    });
   });
   main.querySelectorAll('[data-delblk]').forEach(b=>b.onclick=()=>{
     const dow=editDow, was=JSON.parse(JSON.stringify(S.templates[dow]));
@@ -1617,10 +2300,74 @@ function wireSettings(){
   };
   document.getElementById('resetday').onclick=()=>{
     const dow=editDow, was=JSON.parse(JSON.stringify(S.templates[dow]||[]));
-    S.templates[dow] = dow===3 ? [] : mtrfBlocks(dow);
+    S.templates[dow] = dow===3 ? wedBlocks() : mtrfBlocks(dow);
     persistSettings(); renderSettings();
-    toastUndo('Reset to the sub-plan schedule', ()=>{ S.templates[dow]=was; editDow=dow; persistSettings(); renderSettings(); toast('Put back'); });
+    toastUndo(`${DOW[dow]} is back to the built-in schedule`, ()=>{ S.templates[dow]=was; editDow=dow; persistSettings(); renderSettings(); toast('Put back'); });
   };
+
+  /* recurring notes */
+  main.querySelectorAll('[data-rcdel]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.rcdel, was=JSON.parse(JSON.stringify(S.recurring||[]));
+    S.recurring.splice(i,1); persistSettings(); renderSettings();
+    toastUndo('Deleted the recurring note', ()=>{ S.recurring=was; persistSettings(); renderSettings(); toast('Put back'); });
+  });
+  document.getElementById('rc-add').onclick=()=>{
+    const text=document.getElementById('rc-text').value.trim();
+    const dow=[...main.querySelectorAll('[data-rcdow]')].filter(c=>c.checked).map(c=>+c.dataset.rcdow);
+    if(!text){ toast('Write the note first'); return; }
+    if(!dow.length){ toast('Pick at least one day'); return; }
+    if(!Array.isArray(S.recurring)) S.recurring=[];
+    S.recurring.push({id:newId(), text, dow, sid:document.getElementById('rc-sid').value||''});
+    persistSettings(); renderSettings(); toast('Added');
+  };
+
+  /* the school year */
+  const calField = (id, fn)=>{ const el=document.getElementById(id); if(el) el.onchange=()=>{ fn(el.value, el); }; };
+  calField('cal-label', v=>{ ensureCal().label=v.trim(); calChanged(); renderSettings(); });
+  calField('cal-first', (v,el)=>{ if(!v){ el.value=YEAR.first; return; } if(v>YEAR.last){ toast('The first day has to come before the last'); el.value=YEAR.first; return; } ensureCal().first=v; calChanged(); renderSettings(); });
+  calField('cal-last', (v,el)=>{ if(!v){ el.value=YEAR.last; return; } if(v<YEAR.first){ toast('The last day has to come after the first'); el.value=YEAR.last; return; } ensureCal().last=v; calChanged(); renderSettings(); });
+  calField('cal-early', v=>{ ensureCal().earlyDow = v ? [+v] : []; calChanged(); renderSettings(); });
+  main.querySelectorAll('[data-cldel]').forEach(b=>b.onclick=()=>{
+    const g=groups[+b.dataset.cldel]; if(!g) return;
+    const c=ensureCal(), was=JSON.parse(JSON.stringify(c));
+    if(g.kind==='early') c.earlyExtra = c.earlyExtra.filter(k=>g.keys.indexOf(k)<0);
+    else g.keys.forEach(k=>{ delete c.closed[k]; });
+    calChanged(); renderSettings();
+    toastUndo(`Deleted ${g.label}`, ()=>{ S.calendar=was; calChanged(); renderSettings(); toast('Put back'); });
+  });
+  document.getElementById('cl-add').onclick=()=>{
+    const from=document.getElementById('cl-from').value, to=document.getElementById('cl-to').value||from;
+    const kind=document.getElementById('cl-kind').value;
+    const label=document.getElementById('cl-label').value.trim() || (kind==='early'?'Early release':'No School');
+    if(!from){ toast('Pick a date'); return; }
+    if(to<from){ toast('The end comes before the start'); return; }
+    const ks=weekdaysBetween(from,to);
+    if(!ks.length){ toast('Those are all weekend days'); return; }
+    const c=ensureCal();
+    ks.forEach(k=>{
+      if(kind==='early'){ if(c.earlyExtra.indexOf(k)<0) c.earlyExtra.push(k); delete c.closed[k]; }
+      else { c.closed[k]=label; c.earlyExtra=c.earlyExtra.filter(x=>x!==k); }
+    });
+    c.earlyExtra.sort();
+    calChanged(); renderSettings(); toast(`Added ${ks.length} day${ks.length===1?'':'s'}`);
+  };
+  main.querySelectorAll('[data-evdel]').forEach(b=>b.onclick=()=>{
+    const c=ensureCal(), was=JSON.parse(JSON.stringify(c));
+    c.events=c.events.filter(e=>e.id!==b.dataset.evdel);
+    calChanged(); renderSettings();
+    toastUndo('Deleted the window', ()=>{ S.calendar=was; calChanged(); renderSettings(); toast('Put back'); });
+  });
+  document.getElementById('ev-add').onclick=()=>{
+    const label=document.getElementById('ev-label').value.trim();
+    const from=document.getElementById('ev-from').value, to=document.getElementById('ev-to').value||from;
+    if(!label){ toast('Say what it is'); return; }
+    if(!from){ toast('Pick a date'); return; }
+    if(to<from){ toast('The end comes before the start'); return; }
+    ensureCal().events.push({id:newId(), label, from, to});
+    calChanged(); renderSettings(); toast('Added');
+  };
+  document.getElementById('newyear').onclick=openNewYear;
+
   document.getElementById('exp').onclick=()=>{
     const text = backupText();
     const days = Object.keys(DAYS).length;
@@ -1689,11 +2436,61 @@ function wireSettings(){
   };
 }
 
+/* ---------- a new school year ----------
+   Keeps the subjects, the weekly schedule, recurring notes and every
+   lesson's files and links (those belong to the lesson, not the date).
+   Last year's days stay in the planner, but nothing carries forward from
+   them: every subject starts again at its beginning on the new first day.
+   The days off and assessment windows are cleared, to be entered from the
+   new district calendar. */
+function openNewYear(){
+  const y = parseInt(String(YEAR.last).slice(0,4),10) || new Date().getFullYear();
+  const guessFirst = `${y}-09-01`, guessLast = `${y+1}-06-10`;
+  const label = `${y}–${String(y+1).slice(2)}`;
+  openSheet(`
+    <h2>Start a new school year</h2>
+    <p class="hint">Your subjects, weekly schedule, recurring notes and every lesson’s files and links stay.
+      This year’s days are kept for reference, but every subject starts again at Unit 1 on the new first day.
+      The days off and assessment windows are cleared so you can enter the new calendar.
+      Save a backup first (Settings → Your data) if you have not lately.</p>
+    <div class="field"><label for="ny-label">Name</label><input type="text" id="ny-label" value="${esc(label)}" maxlength="20"></div>
+    <div class="numrow">
+      <div class="field" style="flex:1"><label for="ny-first">First day</label><input type="date" id="ny-first" value="${guessFirst}"></div>
+      <div class="field" style="flex:1"><label for="ny-last">Last day</label><input type="date" id="ny-last" value="${guessLast}"></div>
+    </div>
+    <div class="sheetbar"><button class="primary" data-sheet-save>Start the year</button><button class="ghost" data-sheet-cancel>Cancel</button></div>`, el=>{
+    el.querySelector('[data-sheet-save]').onclick=()=>{
+      const first=el.querySelector('#ny-first').value, last=el.querySelector('#ny-last').value;
+      if(!first || !last || last<=first){ toast('Pick a first day before the last day'); return; }
+      if(first <= YEAR.last && !confirm(`The new first day is before this year’s last day (${longDate(parseKey(YEAR.last))}). Start the new year anyway?`)) return;
+      const was = { calendar: S.calendar ? JSON.parse(JSON.stringify(S.calendar)) : null, starts: S.subjects.map(s=>JSON.parse(JSON.stringify(s.start||null))) };
+      S.calendar = { label: el.querySelector('#ny-label').value.trim(), first, last, closed:{},
+                     earlyDow: (calSource().earlyDow||[3]).slice(), earlyExtra:[], events:[] };
+      S.subjects.forEach(sb=>{
+        sb.start = startFor(sb.schema);
+        if(sb.id==='math' && window.RevealPacing && window.RevealPacing.FLAT && sb.schema==='ul' && sb.pacing!==false)
+          sb.start = window.RevealPacing.posOf(window.RevealPacing.FLAT[0]);
+      });
+      calChanged(); closeSheet();
+      cursor = parseKey(first); draft=null;
+      if(!dayStatus(cursor).school) cursor = nextSchoolDay(cursor,1);
+      render();
+      toastUndo(`Started ${S.calendar.label || 'the new year'}`, ()=>{
+        if(was.calendar) S.calendar = was.calendar; else delete S.calendar;
+        S.subjects.forEach((sb,i)=>{ if(was.starts[i]) sb.start = was.starts[i]; });
+        calChanged(); draft=null; render(); toast('Put back');
+      });
+    };
+  });
+}
+
 /* ---------- sub plan text ---------- */
 function copySubPlan(){
   const blocks=window.DayView ? window.DayView.withDayNotes(blocksFor(cursor)) : blocksFor(cursor);
   let out=`${DOW[cursor.getDay()]}, ${longDate(cursor)}\n\n`;
   if(draft.flags.length) out+=`Heads up: ${draft.flags.join(' · ')}\n\n`;
+  const weekly = recurFor(key(cursor),'').map(r=>r.text);
+  if(weekly.length) out+=`Every ${DOW[cursor.getDay()]}: ${weekly.join(' · ')}\n\n`;
   const seen=new Set();
   blocks.forEach((b,i)=>{
     const sb=b.s?sub(b.s):null, e=sb&&draft.entries[sb.id];
@@ -1701,8 +2498,9 @@ function copySubPlan(){
     const pos=(txt&&txt!=='—')?`  [${txt}]`:'';
     out+=`${span(b.t,blockEnd(blocks,i)).padEnd(13)} ${b.l}${pos}\n`;
     if(b.n) out+=`              ${b.n}\n`;
-    if(sb&&e&&e.note&&!seen.has(sb.id)){ seen.add(sb.id);
-      out+=String(e.note).split('\n').map(l=>`              → ${l}`).join('\n')+'\n'; }
+    if(sb&&e&&!seen.has(sb.id)){ seen.add(sb.id);
+      recurFor(key(cursor), sb.id).forEach(r=>{ out+=`              ↻ ${r.text}\n`; });
+      if(e.note) out+=String(e.note).split('\n').map(l=>`              → ${l}`).join('\n')+'\n'; }
   });
   if(draft.notes) out+=`\nNotes\n${draft.notes}\n`;
   /* clipboard.writeText needs a secure context and rejects outright in some
@@ -1874,6 +2672,7 @@ function seedFirstDay(){
   S = s && s.subjects ? s : {subjects:JSON.parse(JSON.stringify(DEFAULT_SUBJECTS)),templates:JSON.parse(JSON.stringify(DEFAULT_TEMPLATES)),tv:SCHEDULE_VERSION};
   if(!S.templates) S.templates = JSON.parse(JSON.stringify(DEFAULT_TEMPLATES));
   migrateSchedule();
+  applyCalendar();
   DAYS = d || {};
   invalidateDayCache();
   /* Drop drafts for days that have since been saved, so a stale draft can
@@ -1893,6 +2692,9 @@ function seedFirstDay(){
 <script src="../suite-boot.js" defer></script>
 <script src="day-view.js" defer></script>
 <script src="materials.js" defer></script>
+<script src="prep.js" defer></script>
+<script src="year.js" defer></script>
+<script src="links.js" defer></script>
 <script src="../sub-plans.js" defer></script>
 <script src="../curriculum.js"></script>
 </body>

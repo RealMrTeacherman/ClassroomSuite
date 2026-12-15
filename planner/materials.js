@@ -510,6 +510,10 @@
     refresh: refresh,
     /* for tests and the console */
     scopesFor: scopesFor,
+    /* v169: a lesson's files and links, for the prep list */
+    forLesson: function (sb, pos, dk) { return itemsFor(scopesFor(sb, pos, dk)); },
+    tag: function (m) { return kindTag(m); },
+    label: function (m) { return title(m); },
     get items() { return all(); },
     get loaded() { return loaded; },
     addText: addText,

@@ -521,14 +521,15 @@
      Saved days before this one with Math taught in this unit, plus today
      if Math is on today. Counted from what was recorded, so it is right
      however the days got there. */
-  function unitDay(u, dk, todayTaught) {
+  function unitDay(u, dk, todayTaught, sid) {
     var n = 0;
+    sid = sid || "math";
     try {
       Object.keys(DAYS).forEach(function (k) {
-        if (k >= dk) return;
+        if (k >= dk || (YEAR.first && k < YEAR.first)) return;
         var r = DAYS[k];
         if (!r || !r.saved || r.noSchool || !r.entries) return;
-        var e = r.entries.math;
+        var e = r.entries[sid];
         if (e && e.taught && e.pos && Number(e.pos.unit) === Number(u)) n++;
       });
     } catch (x) { }
@@ -605,6 +606,10 @@
     var dec = [["Interactive", w.reads.interactive], ["Accountable", w.reads.accountable], ["Word study read", w.reads.wordStudy]]
       .filter(function (x) { return x[1]; }).map(function (x) { return { kind: x[0], t: q(x[1]), codes: [] }; });
     h += '<details class="rv-m"><summary>Word study and decodables</summary>' + itemsHTML(dec.concat(P.wordStudy)) + "</details>";
+    /* v169: how far into the unit, the way Math has it */
+    var bd = U.weeks.length * (sb.daysPerWeek || 5), dn = unitDay(U.u, key(cursor), e.taught, "reading"), bo = dn - bd;
+    h += '<div class="rv-pace"><span>Unit ' + U.u + " \u00b7 day " + dn + " of " + bd + (bo > 0 ? " \u00b7 " + bo + " over the guide" : "") + "</span>" +
+      '<button type="button" class="rv-yr" data-goyear="reading">The year</button></div>';
     h += '<div class="rv-pace"><span>Research & inquiry: ' + e$(U.project) + "</span></div>";
     return h + "</div>";
   }
@@ -660,7 +665,7 @@
     return !!(q && !q.k && Number(q.unit) === 1 && Number(q.lesson) === 1 && Object.keys(q).length === 2);
   }
   function startAtGuide(sb) {
-    var ks = Object.keys(DAYS);
+    var ks = Object.keys(DAYS).filter(function (k) { return !YEAR.first || k >= YEAR.first; });   /* v169: this school year */
     if (ks.some(function (k) { var r = DAYS[k], e = r && r.entries && r.entries.math; return r && r.saved && e && e.taught; })) return;
     var first = posOf(FLAT[0]), changedDays = false;
     if (isDefault(sb.start)) { sb.start = posOf(FLAT[0]); persistSettings(); }
@@ -837,6 +842,7 @@
     try {
       Object.keys(DAYS).sort().forEach(function (k) {
         var r = DAYS[k];
+        if (YEAR.first && k < YEAR.first) return;
         if (!r || !r.saved || r.noSchool || !r.entries) return;
         var e = r.entries.math;
         if (!e || !e.taught || !e.pos || !unit(e.pos.unit)) return;
@@ -988,7 +994,7 @@
     return (S.templates[d.getDay()] || []).some(function (b) { return b && b.s === sb.id; });
   }
   function lastTaughtBefore(sb, k) {
-    var ks = Object.keys(DAYS).filter(function (x) { return x < k; }).sort().reverse();
+    var ks = Object.keys(DAYS).filter(function (x) { return x < k && (!YEAR.first || x >= YEAR.first); }).sort().reverse();
     for (var i = 0; i < ks.length; i++) {
       var r = DAYS[ks[i]], e = r && r.entries && r.entries[sb.id];
       if (!r || !r.saved || r.noSchool) continue;

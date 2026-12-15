@@ -75,8 +75,10 @@
     ".rail.byday .drlabel{font-size:14px;color:var(--ink);display:flex;align-items:center;gap:8px;flex-wrap:wrap}",
     ".rail.byday .drlabel .drsub{font-size:12.5px;color:var(--ink-3)}",
     ".rail.byday .drnote{font-size:13px;color:var(--ink-2);margin-top:2px;line-height:1.5;white-space:pre-line}",
-    ".rail.byday .dradd{background:none;border:0;padding:2px 0;margin-top:1px;font:inherit;font-size:12.5px;color:var(--ink-3);cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}",
-    ".rail.byday .dradd:hover{color:var(--ink-2)}",
+    ".rail.byday .dradd{flex:none;align-self:center;width:28px;height:28px;border-radius:8px;border:1px solid var(--line-2);background:var(--card,#fff);color:var(--ink-2);font:600 17px/1 var(--body);cursor:pointer;opacity:0;transition:opacity .12s}",
+    ".rail.byday .dayrow:hover .dradd,.rail.byday .dradd:focus-visible{opacity:1}",
+    ".rail.byday .dradd:hover{color:var(--ink);border-color:var(--ink-3)}",
+    "@media (hover:none){.rail.byday .dradd{opacity:.75;width:36px;height:36px}}",
     ".rail.byday .drday{display:block;width:100%;box-sizing:border-box;margin-top:5px;resize:none;overflow:hidden;min-height:34px;font:inherit;font-size:13.5px;line-height:1.45;color:var(--ink);background:var(--card, #fff);border:1.5px solid var(--line);border-radius:8px;padding:6px 9px}",
     ".rail.byday .drday:focus{outline:none;border-color:var(--ink-2)}",
     ".sub .cblocks{list-style:none;margin:8px 0 0;padding:0;font-size:12.5px;color:var(--ink-2);line-height:1.45}",
@@ -136,12 +138,14 @@
       var blocks = blocksFor(cursor), mine = [];
       blocks.forEach(function (b, i) { if (b && sb && b.s === sb.id) mine.push({ b: b, i: i }); });
       var show = mine.length > 1 || mine.some(function (x) { return x.b.n || String(x.b.l || "") !== sb.name; });
-      if (!show) return html;
+      /* v169: beside the day's sidebar the blocks are listed there already */
+      if (!show || (typeof window.sideWide === "function" && window.sideWide())) return html;
       var list = '<ul class="cblocks" aria-label="' + e$(sb.name) + ' blocks today">' + mine.map(function (x) {
         return "<li><time>" + e$(span(x.b.t, blockEnd(blocks, x.i))) + "</time><span>" + e$(x.b.l) +
           (x.b.n ? '<span class="cbn">' + e$(x.b.n) + "</span>" : "") + "</span></li>";
       }).join("") + "</ul>";
-      var at = html.indexOf('<textarea class="subnote"');
+      /* v169: under the notes, which now sit right under the position */
+      var at = html.indexOf('<div class="mats"');
       if (at >= 0) html = html.slice(0, at) + list + html.slice(at);
     } catch (x) { }
     return html;
@@ -157,13 +161,17 @@
         (b.n ? '<div class="drnote">' + e$(b.n) + "</div>" : "") + "</div></div>";
     }
     var k = bkey(b), note = (draft && draft.blockNotes && draft.blockNotes[k]) || "";
+    /* v169: an empty row has a small + at its end (on hover, or always on
+       touch) instead of "Add a note for today" under every block */
     return '<div class="dayrow" data-bk="' + e$(k) + '"><time>' + e$(t) + '</time><div class="drbody">' +
       '<div class="drlabel">' + e$(b.l) + "</div>" +
       (b.n ? '<div class="drnote">' + e$(b.n) + "</div>" : "") +
       (note
         ? '<textarea class="drday" rows="1" data-bk="' + e$(k) + '" aria-label="Today\u2019s note for ' + e$(b.l) + '">' + e$(note) + "</textarea>"
-        : '<button type="button" class="dradd" data-bk="' + e$(k) + '">Add a note for today</button>') +
-      "</div></div>";
+        : "") +
+      "</div>" +
+      (note ? "" : '<button type="button" class="dradd" data-bk="' + e$(k) + '" title="Add a note for today" aria-label="Add a note for today to ' + e$(b.l) + '">+</button>') +
+      "</div>";
   }
   function fit(ta) { try { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; } catch (x) { } }
   function wireRow(row) {
@@ -189,7 +197,8 @@
       t.className = "drday"; t.rows = 1; t.setAttribute("data-bk", k);
       t.setAttribute("aria-label", "Today\u2019s note for " + (row.querySelector(".drlabel").textContent || ""));
       t.placeholder = "Just for today";
-      add.parentNode.replaceChild(t, add);
+      row.querySelector(".drbody").appendChild(t);
+      add.parentNode.removeChild(add);
       bindTa(t);
       t.focus();
     });
@@ -398,8 +407,82 @@
     [].slice.call(rail.childNodes).forEach(function (n) { if (!(n.classList && n.classList.contains("sub"))) rail.removeChild(n); });
     rail.appendChild(frag);
     rail.classList.add("byday");
+    var off = offDay(rail, blocks);                        /* v169 */
+    foldGuides(rail);                                      /* v169 */
     gridCells(rail);                                       /* v98 */
+    if (off) rail.appendChild(off);
     if (typeof window.markNow === "function") window.markNow();   /* the planner's own; the grid rebuilt cells */
+  }
+  /* v169: a subject with no block today and not taught is not a card at the
+     end of the day but a name in one line: "Not on today's schedule:
+     Health/SEL, Enrichment". Pressing a name teaches it today, and its
+     card comes back. */
+  function offDay(rail, blocks) {
+    var sched = {};
+    blocks.forEach(function (b) { if (b && b.s) sched[b.s] = true; });
+    var gone = [];
+    [].slice.call(rail.querySelectorAll(":scope > .sub.skip")).forEach(function (c) {
+      var b = c.querySelector("[data-skip]"), id = b && b.getAttribute("data-skip");
+      if (!id || sched[id]) return;
+      var e = draft && draft.entries && draft.entries[id];
+      if (e && String(e.note || "").trim()) return;          /* he wrote on it: keep the card */
+      gone.push(id);
+      c.parentNode.removeChild(c);
+    });
+    if (!gone.length) return null;
+    var line = document.createElement("div");
+    line.className = "offday";
+    line.innerHTML = "<span>Not on today\u2019s schedule:</span>" + gone.map(function (id, i) {
+      var sb = sub(id);
+      return '<button type="button" data-offday="' + e$(id) + '" title="Teach ' + e$(sb ? sb.name : id) + ' today">' + e$(sb ? sb.name : id) + "</button>" + (i < gone.length - 1 ? "<span>\u00b7</span>" : "");
+    }).join("");
+    [].forEach.call(line.querySelectorAll("[data-offday]"), function (b) {
+      b.addEventListener("click", function () {
+        var e = draft && draft.entries && draft.entries[b.getAttribute("data-offday")];
+        if (!e) return;
+        e.taught = true; touch(); renderToday();
+      });
+    });
+    return line;
+  }
+  /* v169: a lesson's guide detail (targets, standards, materials) is shown
+     in full the first day it is looked at, and folded to its title on any
+     later day, with a button to open it. Which ones have been seen is kept
+     on this device only. */
+  var SEEN_KEY = "lp:seenGuide:v1", openGuides = {};
+  function seenMap() { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || "{}") || {}; } catch (x) { return {}; } }
+  function foldGuides(rail) {
+    var seen = seenMap(), today = key(new Date()), changed = false;
+    [].forEach.call(rail.querySelectorAll(".sub .rv"), function (rv) {
+      var card = rv.closest(".sub"), b = card && card.querySelector("[data-skip]");
+      var t = rv.querySelector(".rv-t");
+      if (!b || !t || rv.classList.contains("rv-offl")) return;
+      if (rv.children.length < 3) return;                   /* nothing much to fold */
+      var k = b.getAttribute("data-skip") + "|" + t.textContent.trim();
+      if (!seen[k]) { seen[k] = today; changed = true; }
+      var fold = seen[k] < today && !openGuides[k];
+      rv.classList.toggle("rv-fold", fold);
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "rvtoggle";
+      var paint = function () {
+        var f = rv.classList.contains("rv-fold");
+        btn.textContent = f ? "Show targets, standards and materials" : "Fold";
+        btn.setAttribute("aria-expanded", f ? "false" : "true");
+      };
+      paint();
+      btn.addEventListener("click", function () {
+        var f = !rv.classList.contains("rv-fold");
+        rv.classList.toggle("rv-fold", f);
+        if (f) delete openGuides[k]; else openGuides[k] = true;
+        paint(); remeasure();
+      });
+      rv.appendChild(btn);
+    });
+    if (changed) {
+      var keys = Object.keys(seen);
+      if (keys.length > 600) keys.sort(function (a, b) { return seen[a] < seen[b] ? -1 : 1; }).slice(0, keys.length - 600).forEach(function (k) { delete seen[k]; });
+      try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch (x) { }
+    }
   }
   function afterToday() {
     try { layout(); } catch (x) { if (window.console) console.error("planner day layout:", x); }

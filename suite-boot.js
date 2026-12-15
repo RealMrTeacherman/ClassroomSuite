@@ -21,10 +21,11 @@
     if (!sb || sb.schema !== "free") return orig(sb, beforeKey);
     var days = g("DAYS");
     if (!days) return orig(sb, beforeKey);
-    var keys = window.sortedDayKeys();
+    var keys = window.sortedDayKeys(), Y = g("YEAR");
     for (var i = 0; i < keys.length; i++) {
       var k = keys[i];
       if (k >= beforeKey) continue;
+      if (Y && Y.first && k < Y.first) break;   /* v169: last year's days start nothing */
       var rec = days[k];
       if (!rec || rec.noSchool || rec.saved === false || isSub(rec)) continue;
       var e = rec.entries && rec.entries[sb.id];

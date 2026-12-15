@@ -6,7 +6,7 @@ Five tools for one second-grade classroom, sharing one origin and one roster:
 |---|---|
 | `/` | Launcher |
 | `/gradebook/` | Standards gradebook: Enter marks, Skill groups, Math goal, Students, ORF reading progress, Conferences, Report card, Setup (iReady comes in there) |
-| `/planner/` | Lesson planner: Today, Week, Settings, sub plans, and files and links on each lesson |
+| `/planner/` | Lesson planner: Today, Week (a planning grid), Year (pacing against the calendar), Settings, sub plans, a prep list for tomorrow, and files and links on each lesson |
 | `/fluency/` | Oral reading fluency: Assess and Passages |
 | `/groups/` | Small groups: the math rotation board (2 to 6 groups, each with its own name, station, picture and colour, set in Setup), reading cards, Walk to WIN slides |
 
@@ -79,6 +79,47 @@ and lesson files (since v165 there is no view-only display). Security rules:
 
 Merges are three-way: whichever device actually changed a thing wins. **Back
 up anyway** (Setup → *Save a backup file*): a mistake syncs too.
+
+## The planner, since v169
+
+- **Today** is shorter. A guide's targets, standards and materials fold
+  after the first day you see them (*Show targets...* opens them). On a
+  wide screen the card no longer repeats the blocks the sidebar shows.
+  Plain blocks (recess, lunch, specials) take a note from a small **+**.
+  Subjects with no block today sit in one line at the bottom ("Not on
+  today's schedule: ..."). Your notes box comes first on each card, in an
+  outline. Under the date, a line says what *Suggested*, *Draft* and
+  *Saved* mean for that day.
+- **Copy notes from last Tuesday** fills a day's empty note boxes from the
+  same weekday before. **Recurring notes** (Settings) show on the days and
+  subjects you pick ("Library books due" every Tuesday).
+- **Prep for tomorrow** (Today, under *Save this day*): one list of the next
+  school day's Reveal materials and teaching resources, Benchmark texts and
+  decodables, the files on each lesson, and your notes, to tick off. Add
+  your own items. Kept on that day, so it syncs.
+- **Week** is a grid: subjects down the side, days across. Step a lesson,
+  type a note, skip or add a subject on any day of the week, without
+  opening the day. An untouched day becomes a draft when you change it.
+- **Year**: every subject with units against this year's calendar. A strip
+  of the school weeks shows what was taught, where the current pace puts
+  each unit, and where the guide itself would be; under it, plain
+  sentences ("At this pace Unit 5 ends after Winter Break, on Thu 1/7")
+  and a table of every unit. Reading cards now show *Unit 2 · day 7 of 15*,
+  as Math does.
+- **From the rest of the suite.** On a day with a Math or Reading
+  small-groups block, the card lists today's groups from the Small groups
+  board (looked up by id, shown only). A Math or Reading lesson that
+  teaches a standard with no marks yet says so ("2.OA.C.4: not yet
+  assessed in the gradebook"). Assessment windows added in Settings show
+  on the days, the Week grid and the Year tab.
+- **Phone**: a *Now / Next* strip at the top, flags that wrap, and the
+  update notice at the top of the screen.
+- **Settings**: add and remove subjects; the school calendar (first and
+  last day, days off, early release, assessment windows) is editable and
+  syncs; *Start a new school year...* sets a fresh calendar and moves every
+  subject back to its start, keeping lesson files and notes. The schedule
+  editor takes times with AM and PM (7:00 AM to 6:59 PM), and blocks can be
+  dragged or moved up and down, keeping their lengths.
 
 ## Lesson files and links
 

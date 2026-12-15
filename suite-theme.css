@@ -114,14 +114,9 @@ body {
 }
 
 /* ---- Planner cards for subjects not on today's schedule ----------------
-   Every enabled subject gets a card, so on a Wednesday Writing, Science and
-   Health/SEL sat among the day's real blocks at full size. The planner only
-   prints a time on a card whose subject is in today's schedule, so a
-   skipped card with no time is one the day does not have. It moves to the
-   end of the rail and folds to its name and its Skipped button; pressing
-   that brings the whole card back, for a day that runs differently. */
-.rail .sub.skip:not(:has(.subtime)) { order: 1; align-self: start; }
-.rail .sub.skip:not(:has(.subtime)) :is(.slot, .freein, .prov, .subnote) { display: none; }
+   v169: planner/day-view.js takes them off the day and names them in one
+   line at its end ("Not on today's schedule"), so the folded cards that
+   used to sit here are gone. */
 
 /* The "after …" line under each card repeats the whole of the last entry,
    in capitals. After a long open-text entry — a day's sub instructions —
@@ -555,10 +550,11 @@ body {
   html:not([data-suite-theme]) #reading { padding: 0 12px 90px !important; }
 }
 
-/* on a phone the day notes bar's flags are one row that scrolls
-   sideways, still full-size to tap (the bar itself: the 2026 look above) */
+/* on a phone the day notes bar's flags wrap onto a second line (v169:
+   one row that scrolled sideways hid Field trip and the rest with no sign
+   they were there), still full-size to tap */
 @media screen and (max-width: 700px) {
-  html:not([data-suite-theme]) .panel.daynotes .flags { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+  html:not([data-suite-theme]) .panel.daynotes .flags { display: flex; flex-wrap: wrap; gap: 6px; }
   html:not([data-suite-theme]) .panel.daynotes .flags .flag { flex: 0 0 auto; }
 }
 
