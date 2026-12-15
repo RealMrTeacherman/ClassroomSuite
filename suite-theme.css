@@ -320,7 +320,6 @@ body {
   .skipbtn { font-size: 10px; }
   .subcur, .prov, .jar small { font-size: 11px; }
   .tabs .tab { font-size: 11px; }
-  .weekgrid h3 i { font-size: 10px; }
 
   /* The planner's pinned header was 109–116px. */
   header .hbar { padding: 6px 0; }
@@ -580,8 +579,4 @@ body {
   html:not([data-suite-theme]) label:has(> input[type=radio]) { min-height: 44px; align-items: center; }
   html:not([data-suite-theme]) nav.tabs { flex-wrap: wrap; overflow-x: visible; row-gap: 2px; }
   html:not([data-suite-theme]) button.nmlink { min-height: 44px; display: inline-flex; align-items: center; }
-  html:not([data-suite-theme]) .wday h3 { font-size: 13px !important; }
-  html:not([data-suite-theme]) .wday .wd { font-size: 13px !important; }
-  html:not([data-suite-theme]) .wrow { font-size: 14px !important; }
-  html:not([data-suite-theme]) .wrow b { font-size: 12.5px !important; }
 }
