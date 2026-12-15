@@ -832,7 +832,32 @@ function sortBlocks(arr){
     return (x==null?1e9:x) - (y==null?1e9:y);
   });
 }
-function blocksFor(d){ return sortBlocks(S.templates[d.getDay()] || []); }
+/* v168: a day can carry its own schedule (rec.blocks), changed for that
+   day only from the sub plan panel ("This day's schedule"): two longer
+   reading rounds, a block dropped, an assembly added. It replaces the
+   weekday's template for that date everywhere the planner draws the day.
+   The live draft wins over the saved record, as it does for everything. */
+function dayRecFor(dk){
+  if(draft && draft.__key===dk) return draft;
+  return DAYS[dk] || PENDING[dk] || null;
+}
+function blocksFor(d){
+  const rec = dayRecFor(key(d));
+  if(rec && Array.isArray(rec.blocks) && rec.blocks.length) return sortBlocks(rec.blocks);
+  return sortBlocks(S.templates[d.getDay()] || []);
+}
+/* Set (an array) or clear (null) one day's own schedule. */
+function setDayBlocks(dk, blocks){
+  const apply = rec=>{ if(blocks && blocks.length) rec.blocks = JSON.parse(JSON.stringify(blocks)); else delete rec.blocks; };
+  if(draft && draft.__key===dk){ apply(draft); touch(); }
+  else if(DAYS[dk]){ apply(DAYS[dk]); invalidateDayCache(); persist(); }
+  else {
+    const rec = PENDING[dk] || buildDraft(dk);
+    delete rec.__key; apply(rec); PENDING[dk] = rec; queuePending();
+  }
+  if(view==='today') render();
+}
+window.setDayBlocks = setDayBlocks;
 
 /* ============================== persistence ============================== */
 let saveTimer=null;
@@ -998,6 +1023,7 @@ function renderToday(){
       <div class="savebar">
         <button class="primary" id="save">${draft.saved?'Update this day':'Save this day'}</button>
         <button class="ghost" id="copysub">Copy sub-friendly plan</button>
+        <button class="ghost" id="dayschedule">${Array.isArray(draft.blocks)&&draft.blocks.length?'This day’s schedule (changed)':'Change this day’s schedule'}</button>
         <button class="ghost" id="setoff">No school</button>
         <span class="savenote">${draft.saved
           ? 'Edits save automatically.'
@@ -1222,6 +1248,7 @@ function wireToday(){
   if(sv) sv.onclick=()=>{ commitDay(true); render(); toast('Saved — tomorrow will pick up from here'); };
 
   const cs=document.getElementById('copysub'); if(cs) cs.onclick=copySubPlan;
+  const dsb=document.getElementById('dayschedule'); if(dsb) dsb.onclick=()=>{ if(window.SubPlans) window.SubPlans.open(key(cursor), 'schedule'); };
   const so=document.getElementById('setoff');
   if(so) so.onclick=()=>{
     const reasons=['Snow day','Power outage','Smoke day','Ice day','No school'];

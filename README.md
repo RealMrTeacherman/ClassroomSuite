@@ -99,6 +99,32 @@ materials can be edited for that day. **The published files hold no standing
 notes**: names and behaviour notes load from a private JSON kept outside the
 repository (Sub plan → *Load standing notes*).
 
+Since v168:
+
+- **This day's schedule.** Sub plan → *Change it for this day* (or *Change
+  this day's schedule* on Today) gives one date its own blocks: longer
+  rounds, a block dropped, an assembly added. The usual weekday is not
+  touched; *Back to the usual* undoes it. Kept on the planner's day
+  (`blocks`), so it syncs with the day.
+- **For the sub, on the lesson.** Each lesson in *This day's lessons* has a
+  box for the sub, kept on the curriculum position (the same keys as Files &
+  links), so it prints whenever that lesson is taught, next year too. Open
+  subjects (WIN, Science, Health) keep theirs for the day.
+- **Backups by unit.** A backup for a block within a unit ("Math warm-up,
+  all of Unit 5") replaces the block's general *If you cannot find it*
+  while that unit runs.
+- **Saved lessons.** A Wayfinder story or a directed drawing, saved once and
+  put on any day.
+- **The printout** opens with a quick-reference table and the day at a
+  glance, then the blocks (morning, afternoon), groups, behaviour, students
+  (what to know, what works), and every backup in one table at the end.
+  Walk to WIN is grouped by room. *Before you print* lists empty blocks and
+  missing backups. *Copy as a doc* puts the full plan on the clipboard with
+  its formatting.
+
+Sub notes, backups and saved lessons live in the standing notes
+(`suite:subplan:v1`), so *Save standing notes* carries them too.
+
 ## Report card, and Synergy
 
 Marks are typed into Synergy (it has no import open to us). The **Report

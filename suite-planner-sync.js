@@ -231,6 +231,7 @@
         if (p[3] === "pos") return day + " \u00b7 " + sn + ", what we did";
         return day + " \u00b7 " + sn;
       }
+      if (p[1] === "blocks") return day + " \u00b7 this day\u2019s schedule";
       if (p[1] === "blockNotes" && p[2]) return day + " \u00b7 note on " + String(p[2]).split("|").slice(1).join("|");
       return day;
     }

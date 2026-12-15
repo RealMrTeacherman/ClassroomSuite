@@ -20,6 +20,7 @@
   var LP_PENDING = "lp:pending:v1";
   var GB_KEY = "gb2_standards_v1";
   var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var DAYS_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   var DAYKEY = ["U", "M", "T", "W", "R", "F", "S"];
   var MONTHS = ["January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"];
@@ -32,8 +33,13 @@
       String(now.getDate()).padStart(2, "0")) >= "2026-09-28";
     return {
       intro: "", contact: "", signal: "", trusted: "",
-      incentives: "", consequences: "", arrival: "", closing: "",
+      incentives: "", consequences: "", arrival: "", closing: "", help: "",
       watch: [], specials: {}, lessons: {},
+      /* v168: what a sub needs, kept on the curriculum rather than the
+         date: { "math|u5.l9": { how, backup }, "math|u5": { backup },
+         "win|d:2026-12-14": { how } }. And saved lessons (a Wayfinder
+         script, a directed drawing) to drop onto any day. */
+      forSub: {}, library: [],
       blocks: [
         { start: "8:00", end: "8:15", title: "Arrival & Morning Meeting", days: "MTRF", subject: "", detail: "", emergency: "" },
         /* Reading in four parts again (v120 had merged the first two) */
@@ -112,10 +118,21 @@
   }
   function normalise(src) {
     var b = blank();
-    ["intro", "contact", "signal", "trusted", "incentives", "consequences", "arrival", "closing"]
+    ["intro", "contact", "signal", "trusted", "incentives", "consequences", "arrival", "closing", "help"]
       .forEach(function (k) { if (typeof src[k] === "string") b[k] = src[k]; });
-    if (Array.isArray(src.watch)) b.watch = src.watch.filter(function (w) { return w && w.name; })
-      .map(function (w) { return { name: String(w.name), note: String(w.note || "") }; });
+    /* note is "what to know"; helps (v168) is "what works" */
+    if (Array.isArray(src.watch)) b.watch = src.watch.filter(function (w) { return w && (w.name || w.note || w.helps); })
+      .map(function (w) { return { name: String(w.name || ""), note: String(w.note || ""), helps: String(w.helps || "") }; });
+    if (src.forSub && typeof src.forSub === "object") {
+      Object.keys(src.forSub).forEach(function (k) {
+        var x = src.forSub[k] || {}, o = {};
+        if (String(x.how || "").trim()) o.how = String(x.how);
+        if (String(x.backup || "").trim()) o.backup = String(x.backup);
+        if (o.how || o.backup) b.forSub[k] = o;
+      });
+    }
+    if (Array.isArray(src.library)) b.library = src.library.filter(function (x) { return x && (x.title || x.text); })
+      .map(function (x, i) { return { id: String(x.id || ("lib" + i + Date.now().toString(36))), title: String(x.title || "Untitled"), text: String(x.text || "") }; });
     if (src.specials && typeof src.specials === "object") b.specials = src.specials;
     /* what the sub needs on each of the planner's blocks, by the
        planner block's start and name; and old block text not yet placed */
@@ -304,11 +321,16 @@
     return (Array.isArray(T[dow]) ? T[dow] : []).filter(function (b) { return b && (b.t || b.l); })
       .slice().sort(function (a, b) { return clock(a.t) - clock(b.t); });
   }
+  /* v168: the day's own schedule, when it has one (planner rec.blocks) */
+  function dayBlocks(iso) {
+    var lp = planner(), rec = lp && lp.days[iso];
+    return rec && Array.isArray(rec.blocks) && rec.blocks.length ? rec.blocks : null;
+  }
   function blocksFor(iso) {
-    var T = schedule();
-    if (!T) return legacyBlocksFor(iso);
-    placeOld(T);
-    var tpl = tplFor(T, new Date(iso + "T12:00:00").getDay()), D = S.details || {};
+    var T = schedule(), own = dayBlocks(iso);
+    if (!T && !own) return legacyBlocksFor(iso);
+    if (T) placeOld(T);
+    var tpl = own ? tplFor({ x: own }, "x") : tplFor(T, new Date(iso + "T12:00:00").getDay()), D = S.details || {};
     return tpl.map(function (b, i) {
       var k = bkey(b.t, b.l), x = D[k] || {};
       return { start: String(b.t || ""), end: tpl[i + 1] ? String(tpl[i + 1].t || "") : "", title: String(b.l || ""),
@@ -431,6 +453,73 @@
     if (o) { l.baked = { targets: l.targets, materials: l.materials }; l.targets = o.targets.slice(); l.materials = o.materials.slice(); l.edited = true; }
     return l;
   }
+  /* ---------- v168: notes for a sub, kept on the curriculum ----------
+     The same keys planner/materials.js keeps lesson files under, so a note
+     written on Reveal U5 L9 prints whatever day that lesson lands on, and
+     next year too. Narrowest first: this lesson, its week (Benchmark), its
+     unit. An open-text subject (WIN, Science, Health) has no position, so
+     its note belongs to the day. */
+  function scopesOf(sb, pos, iso) {
+    if (window.PlannerMaterials && typeof window.PlannerMaterials.scopesFor === "function") {
+      try { return window.PlannerMaterials.scopesFor(sb, pos || {}, iso); } catch (e) { }
+    }
+    var p = pos || {}, id = sb.id, out = [];
+    if (sb.schema === "ul" && p.unit) {
+      out.push({ scope: "lesson", key: id + "|u" + p.unit + ".l" + (p.lesson || 0) + (p.k ? "." + p.k : "") });
+      out.push({ scope: "unit", key: id + "|u" + p.unit });
+    } else if (sb.schema === "uwd" && p.unit) {
+      out.push({ scope: "lesson", key: id + "|u" + p.unit + ".w" + (p.week || 1) + ".d" + (p.day || 1) });
+      out.push({ scope: "week", key: id + "|u" + p.unit + ".w" + (p.week || 1) });
+      out.push({ scope: "unit", key: id + "|u" + p.unit });
+    } else if (sb.schema === "l" && p.lesson) {
+      out.push({ scope: "lesson", key: id + "|l" + p.lesson });
+    } else out.push({ scope: "day", key: id + "|d:" + iso });
+    return out;
+  }
+  function scopesFor(iso, subjectId) {
+    var lp = planner();
+    if (!lp || !subjectId) return [];
+    var rec = lp.days[iso], e = rec && rec.entries && rec.entries[subjectId];
+    var sb = lp.subjects.find(function (x) { return x.id === subjectId; });
+    if (!sb) return [];
+    return scopesOf(sb, e ? e.pos : null, iso);
+  }
+  function unitWord(scopes) {
+    var u = scopes.filter(function (s) { return s.scope === "unit"; })[0];
+    var m = u && /\|u(\d+)$/.exec(u.key);
+    return m ? "Unit " + m[1] : "";
+  }
+  /* the note for a sub: this lesson's (or this day's, for open subjects) */
+  function howFor(iso, subjectId) {
+    var sc = scopesFor(iso, subjectId)[0];
+    var x = sc && (S.forSub || {})[sc.key];
+    return x && x.how ? x.how : "";
+  }
+  /* the backup for a block, by the block's name within the unit
+     ("math|u5#Math warm-up"): a math warm-up backup changes with the unit,
+     phonics' rarely does. Narrowest written one wins, then the block's own
+     "If you cannot find it". */
+  function backupKey(scopeKey, b) { return scopeKey + "#" + norm(b.title); }
+  function unitScope(iso, subjectId) {
+    var sc = scopesFor(iso, subjectId);
+    return sc.filter(function (s) { return s.scope === "unit"; })[0] || null;
+  }
+  function backupFor(iso, b) {
+    var sc = b.subject ? scopesFor(iso, b.subject) : [], F = S.forSub || {};
+    for (var i = 0; i < sc.length; i++) {
+      var x = F[backupKey(sc[i].key, b)];
+      if (x && x.backup) return x.backup;
+    }
+    return b.emergency || "";
+  }
+  function setForSub(k, field, value) {
+    if (!S.forSub) S.forSub = {};
+    var x = S.forSub[k] || {};
+    if (String(value || "").trim()) x[field] = String(value); else delete x[field];
+    if (x.how || x.backup) S.forSub[k] = x; else delete S.forSub[k];
+    persist();
+  }
+
   /* a subject with several blocks (Reading: Phonics, small groups,
      whole-group comprehension, small groups) has one where its lesson is
      taught. The lesson, its targets and its materials print there, not on
@@ -535,7 +624,7 @@
   function hasContent() {
     return !!(S.intro || S.signal || S.contact || S.trusted || S.watch.length ||
       S.blocks.some(function (b) { return b.detail || b.emergency; }) ||
-      Object.keys(S.details || {}).length > 0);
+      Object.keys(S.details || {}).length > 0 || Object.keys(S.forSub || {}).length > 0);
   }
 
   /* ---------- the printed documents ---------- */
@@ -560,6 +649,9 @@
     "#subprint th{background:#EDF0F2;font-size:9.5pt;letter-spacing:.06em;text-transform:uppercase}" +
     "#subprint .sig{font-size:12.5pt;font-weight:600}" +
     "#subprint .notes{border:1px solid #C9D1D8;border-radius:5pt;height:150pt;margin-top:6pt}" +
+    "#subprint h3{font-size:11.5pt;margin:10pt 0 4pt}" +
+    "#subprint .qr{margin:6pt 0 4pt}#subprint .qr th{width:24%;background:#F4F6F7;text-transform:none;letter-spacing:0;font-size:10.5pt}" +
+    "#subprint .how{margin:4pt 0}" +
     "#subprint .muted{color:#55636E}";
 
   /* ---------- groups and Walk to WIN, from Small Groups ----------
@@ -604,86 +696,194 @@
     });
     return out.some(function (x) { return x.names.length; }) ? { title: m.title || "Math Groups", groups: out } : null;
   }
+  /* Walk to WIN, grouped by where each child goes (v168): "Ms. Jenna:
+     Edith, Hadley, Imogen" reads in a glance; a 25-row table did not. */
+  function winGroups(w) {
+    var by = {}, order = [];
+    w.ours.forEach(function (x) {
+      var g = String(x.goes || "");
+      if (!by[g]) { by[g] = []; order.push(g); }
+      by[g].push(x.name);
+    });
+    /* our room first, then the other rooms, then anyone not going */
+    var rank = function (g) { return /our room/i.test(g) ? 0 : /not going/i.test(g) ? 2 : 1; };
+    order.sort(function (a, b) { return rank(a) - rank(b) || a.localeCompare(b); });
+    return order.map(function (g) { return { goes: g, names: by[g].sort() }; });
+  }
+  function winSummary(w) {
+    var away = 0, rooms = {};
+    w.ours.forEach(function (x) { if (!/our room|not going/i.test(x.goes || "")) { away++; rooms[x.goes] = 1; } });
+    var coming = w.coming.filter(function (r) { return !r.ours; }).length;
+    return away + " of ours go to " + Object.keys(rooms).length + " other room" + (Object.keys(rooms).length === 1 ? "" : "s") +
+      (coming ? "; " + coming + " come to ours" : "") + ". Lists below.";
+  }
   function groupsHTML(iso, brief) {
     var h = "", mb = mathBoard(), w = window.SuiteWin ? window.SuiteWin.forDay(iso) : null;
     if (mb) {
       h += "<h2>" + esc(mb.title) + "</h2>" + (brief ? "" : "<p>Each group starts at the station shown and rotates on the signal.</p>") +
         '<table><thead><tr><th style="width:22%">Group</th><th style="width:22%">Starts at</th><th>Students</th></tr></thead><tbody>' +
-        mb.groups.map(function (g) { return "<tr><td><b>" + esc(g.name) + "</b></td><td>" + esc(g.station) + "</td><td>" + esc(g.names.join(", ") || "\u2014") + "</td></tr>"; }).join("") +
+        mb.groups.map(function (g) { return "<tr><td><b>" + esc(g.name) + "</b></td><td>" + esc(g.station) + "</td><td>" + esc(g.names.join(", ") || "—") + "</td></tr>"; }).join("") +
         "</tbody></table>";
     }
     if (w) {
       h += "<h2>" + esc(w.subject) + "</h2>";
-      var away = w.ours.filter(function (x) { return x.goes !== "stays in our room"; });
       h += "<p>For Walk to WIN, each of our students goes to their " + esc(w.word.toLowerCase()) + " group." +
-        (w.me ? " " + esc(w.me) + "\u2019s group meets in our room." : "") + "</p>";
-      h += '<table><thead><tr><th style="width:30%">Student</th><th>Goes to</th></tr></thead><tbody>' +
-        w.ours.map(function (x) { return "<tr><td>" + esc(x.name) + "</td><td>" + esc(x.goes) + "</td></tr>"; }).join("") + "</tbody></table>";
-      /* only the children from other classes: ours who stay are in the table */
-      w.coming = w.coming.filter(function (r) { return !r.ours; });
-      if (w.coming.length && !brief) {
-        h += "<p><b>Coming to our room (" + w.coming.length + "):</b> " + w.coming.map(function (r) { return esc(r.name) + (r.note ? " (" + esc(r.note) + ")" : ""); }).join(", ") + "</p>";
-      } else if (w.coming.length) h += "<p><b>Coming to our room:</b> " + w.coming.length + " students \u2014 the list is in the full plan.</p>";
+        (w.me ? " " + esc(w.me) + "’s group meets in our room." : "") + "</p>";
+      h += '<table><thead><tr><th style="width:26%">Goes to</th><th>Students</th></tr></thead><tbody>' +
+        winGroups(w).map(function (g) { return "<tr><td><b>" + esc(g.goes) + "</b> <span class=\"muted\">(" + g.names.length + ")</span></td><td>" + esc(g.names.join(", ")) + "</td></tr>"; }).join("") +
+        "</tbody></table>";
+      var coming = w.coming.filter(function (r) { return !r.ours; });
+      if (coming.length && !brief) {
+        h += "<p><b>Coming to our room (" + coming.length + "):</b> " + coming.map(function (r) { return esc(r.name) + (r.note ? " (" + esc(r.note) + ")" : ""); }).join(", ") + "</p>";
+      } else if (coming.length) h += "<p><b>Coming to our room:</b> " + coming.length + " students — the list is in the full plan.</p>";
     }
     return h;
   }
-  function buildFull(iso, who) {
-    var h = "<h1>Sub plans &middot; " + esc(pretty(iso)) + "</h1>";
-    h += '<p class="lede">' + esc(who || "Grade 2") + (S.contact ? " &middot; reach me at " + esc(S.contact) : "") + "</p>";
-    if (S.intro) h += '<div class="box">' + nl(S.intro) + "</div>";
-    if (S.signal || S.trusted) {
-      h += "<h2>First things</h2>";
-      if (S.signal) h += '<p class="sig">' + nl(S.signal) + "</p>";
-      if (S.trusted) h += "<p><b>Students who can tell you how things run:</b> " + esc(S.trusted) + "</p>";
+
+  /* ---------- one pass over the day, shared by both printouts (v168) ---------- */
+  var ARRIVE = /arriv|morning meeting/i, CLOSE = /clean[\s-]*up|dismissal/i, LUNCH = /lunch/i;
+  function dayPlan(iso) {
+    var blocks = blocksFor(iso), home = lessonBlocks(blocks), noted = {};
+    var arriveAt = -1, closeAt = -1;
+    var cleanAt = -1;
+    blocks.forEach(function (b, i) {
+      if (arriveAt < 0 && ARRIVE.test(b.title)) arriveAt = i;
+      if (cleanAt < 0 && /clean[\s-]*up/i.test(b.title)) cleanAt = i;
+      if (CLOSE.test(b.title)) closeAt = i;
+    });
+    /* the end-of-day routine is mostly clean-up, so it goes there first */
+    if (cleanAt >= 0) closeAt = cleanAt;
+    return blocks.map(function (b, i) {
+      var l = lessonOut(iso, b.subject), isHome = home[b.subject] === i;
+      var r = {
+        b: b, i: i, l: l, isHome: isHome, sp: specialFor(iso, b.title),
+        off: !!(l && !l.taught), tnote: blockNoteFor(iso, b),
+        how: l && isHome ? howFor(iso, b.subject) : "",
+        backup: backupFor(iso, b),
+        /* the standing arrival and end-of-day routines go on their block
+           instead of a section of their own that said the same thing */
+        routine: i === arriveAt ? S.arrival : i === closeAt ? S.closing : "",
+        note: ""
+      };
+      if (l && l.note && !noted[b.subject]) { noted[b.subject] = true; r.note = l.note; }
+      /* the standing note and the "What to do" often say the same thing */
+      r.standing = b.standing && norm(b.standing) !== norm(b.detail) && norm(b.standing) !== norm(r.routine) ? b.standing : "";
+      r.detail = b.detail && norm(b.detail) !== norm(r.routine) ? b.detail : "";
+      r.empty = !r.off && !r.tnote && !r.how && !r.note && !r.standing && !r.detail && !r.routine &&
+        !(l && isHome && (l.where || (l.targets || []).length));
+      /* the line for "Today's plan" */
+      r.plan = r.off ? "Not happening today"
+        : r.tnote ? firstSentence(r.tnote)
+        : l && isHome && l.where ? (l.free ? l.where : l.label + " · " + l.where)
+        : r.how ? firstSentence(r.how)
+        : r.standing ? firstSentence(r.standing)
+        : r.routine ? firstSentence(r.routine) : "";
+      r.lunch = LUNCH.test(b.title);
+      return r;
+    });
+  }
+  function quickRef(iso) {
+    var rows = [], flags = dayFlags(iso), w = window.SuiteWin ? window.SuiteWin.forDay(iso) : null;
+    if (S.contact) rows.push(["Reach me", esc(S.contact)]);
+    if (S.signal) rows.push(["Attention signal", nl(S.signal)]);
+    if (S.trusted) rows.push(["Trusted helpers", esc(S.trusted)]);
+    if (S.help) rows.push(["Help next door", nl(S.help)]);
+    if (flags.length) rows.push(["Heads up today", esc(flags.join(" · "))]);
+    if (w) rows.push([esc(w.subject), esc(winSummary(w))]);
+    if (!rows.length) return "";
+    return '<table class="qr"><tbody>' + rows.map(function (r) { return '<tr><th scope="row">' + r[0] + "</th><td>" + r[1] + "</td></tr>"; }).join("") + "</tbody></table>";
+  }
+  function glanceTable(plan, brief) {
+    return '<table><thead><tr><th style="width:15%">Time</th><th style="width:30%">Block</th><th>Today’s plan</th></tr></thead><tbody>' +
+      plan.map(function (r) {
+        var b = r.b;
+        return "<tr><td>" + (b.end ? esc(b.start) + "–" + esc(b.end) : esc(b.start)) + "</td><td><b>" + esc(b.title) + (r.sp ? ": " + esc(r.sp) : "") + "</b></td><td>" +
+          (r.off ? '<span class="muted">Not happening today</span>' : esc(r.plan)) +
+          (brief && r.backup && !r.off ? '<br><span class="muted">Stuck? ' + esc(firstSentence(r.backup)) + "</span>" : "") + "</td></tr>";
+      }).join("") + "</tbody></table>";
+  }
+  function behaviourHTML() {
+    if (!S.incentives && !S.consequences && !S.watch.length) return "";
+    var h = "";
+    if (S.incentives || S.consequences) {
+      h += "<h2>Behaviour</h2>";
+      if (S.incentives) h += "<h3>Rewards</h3><p>" + nl(S.incentives) + "</p>";
+      if (S.consequences) h += "<h3>Consequences</h3><p>" + nl(S.consequences) + "</p>";
     }
-    if (S.arrival) h += "<h2>Arrival</h2><p>" + nl(S.arrival) + "</p>";
+    var watch = S.watch.filter(function (w) { return w.name; });
+    if (watch.length) {
+      var two = watch.some(function (w) { return w.helps; });
+      h += "<h2>Students to know</h2><table><thead><tr><th style=\"width:16%\">Student</th>" +
+        (two ? "<th>What to know</th><th>What works</th>" : "<th>What helps</th>") + "</tr></thead><tbody>" +
+        watch.map(function (w) {
+          return "<tr><td><b>" + esc(w.name) + "</b></td><td>" + nl(w.note) + "</td>" + (two ? "<td>" + nl(w.helps) + "</td>" : "") + "</tr>";
+        }).join("") + "</tbody></table>";
+    }
+    return h;
+  }
+  function backupsHTML(plan) {
+    var seen = {}, rows = [];
+    plan.forEach(function (r) {
+      if (r.off || !r.backup) return;
+      var k = norm(r.b.title) + "|" + norm(r.backup);
+      if (seen[k]) return;
+      seen[k] = true;
+      rows.push("<tr><td><b>" + esc(r.b.title) + "</b></td><td>" + nl(r.backup) + "</td></tr>");
+    });
+    if (!rows.length) return "";
+    return "<h2>Backup plans</h2><p>If materials can’t be found or a plan falls through, use these.</p>" +
+      '<table><thead><tr><th style="width:28%">Block</th><th>Backup</th></tr></thead><tbody>' + rows.join("") + "</tbody></table>";
+  }
+  function blockHTML(iso, r, today) {
+    var b = r.b, l = r.l, h = '<div class="blk"><div class="t">' + when(b) + "</div>";
+    h += '<div class="h">' + esc(b.title) + (r.sp ? ": " + esc(r.sp) : "") + "</div>";
+    if (r.off) {
+      return h + '<p class="muted"><b>Not happening today.</b> ' + esc(l.name) + " is skipped in my plan for this day" +
+        (today ? " &mdash; see Just for this day." : ".") + "</p></div>";
+    }
+    if (l && l.where && r.isHome) h += '<span class="w"><b>' + esc(l.label) + "</b> &middot; " + esc(l.where) + "</span>";
+    if (r.tnote) h += '<p class="today"><b>Today:</b> ' + nl(r.tnote) + "</p>";
+    if (r.routine) h += "<p>" + nl(r.routine) + "</p>";
+    if (r.standing) h += "<p>" + nl(r.standing) + "</p>";
+    if (r.how) h += '<div class="how">' + nl(r.how) + "</div>";
+    if (l && r.isHome) {
+      if (l.targets && l.targets.length) h += targetsHTML(l.targets);
+      if (l.materials && l.materials.length) h += "<p><b>Materials:</b> " + esc(l.materials.join(", ")) + "</p>";
+    }
+    if (r.note) h += "<p><b>My note:</b> " + nl(r.note) + "</p>";
+    if (r.detail) h += "<p>" + nl(r.detail) + "</p>";
+    /* said only when it is true, and pointing at what to do instead */
+    if (r.empty && b.subject && r.isHome) h += '<p class="muted">Nothing is planned for this block today' + (r.backup ? "; use the backup plan for it at the end." : ".") + "</p>";
+    return h + "</div>";
+  }
+  function buildFull(iso, who) {
+    var d = new Date(iso + "T12:00:00");
+    var h = "<h1>Sub plans &mdash; " + esc(pretty(iso)) + "</h1>";
+    h += '<p class="lede">' + esc(who || "Grade 2") + "</p>";
+    if (S.intro) h += "<h2>Welcome</h2><p>" + nl(S.intro) + "</p>";
+    h += quickRef(iso);
     var today = justToday(iso);
     if (today) h += "<h2>Just for this day</h2>" + today;
 
-    h += "<h2>The day, block by block</h2>";
-    var blocks = blocksFor(iso);
-    if (!blocks.length) h += "<p>No blocks are set for a " + esc(DAYS[new Date(iso + "T12:00:00").getDay()]) + ".</p>";
-    /* A subject note is written once per day but Reading has three blocks,
-       so it printed three times. It goes on the first block for the subject,
-       the way the planner's own timeline does it. */
-    var noted = {}, home = lessonBlocks(blocks);
-    blocks.forEach(function (b, bi) {
-      var l = lessonOut(iso, b.subject), sp = specialFor(iso, b.title), isHome = home[b.subject] === bi;
-      h += '<div class="blk"><div class="t">' + when(b) + "</div>";
-      h += '<div class="h">' + esc(b.title) + (sp ? ": " + esc(sp) : "") + "</div>";
-      if (l && !l.taught) {
-        h += '<p class="muted"><b>Not happening today.</b> ' + esc(l.name) + " is skipped in my plan for this day" +
-          (today ? " &mdash; see Just for this day." : ".") + "</p></div>";
-        return;
-      }
-      if (l && l.where && isHome) h += '<span class="w"><b>' + esc(l.label) + "</b> &middot; " + esc(l.where) + "</span>";
-      var tnote = blockNoteFor(iso, b);                                        /* v94 */
-      if (tnote) h += '<p class="today"><b>Today:</b> ' + nl(tnote) + "</p>";
-      if (b.standing) h += "<p>" + nl(b.standing) + "</p>";
-      if (l && isHome) {
-        if (l.targets && l.targets.length) h += targetsHTML(l.targets);
-        if (l.materials && l.materials.length) h += "<p><b>Materials:</b> " + esc(l.materials.join(", ")) + "</p>";
-      }
-      if (l && l.note && !noted[b.subject]) { noted[b.subject] = true; h += "<p><b>My note:</b> " + nl(l.note) + "</p>"; }
-      if (l && isHome && l.free && !l.where && !l.note) h += '<p class="muted">Nothing is written for this block today.</p>';
-      if (b.detail) h += "<p>" + nl(b.detail) + "</p>";
-      if (b.emergency) h += '<div class="em"><b>If you cannot find it:</b> ' + nl(b.emergency) + "</div>";
-      h += "</div>";
+    var plan = dayPlan(iso);
+    h += "<h2>" + esc(DAYS_LONG[d.getDay()]) + " at a glance</h2>";
+    if (!plan.length) h += "<p>No blocks are set for a " + esc(DAYS_LONG[d.getDay()]) + ".</p>";
+    else h += glanceTable(plan, false);
+
+    var placedArrival = plan.some(function (r) { return r.routine && r.routine === S.arrival; });
+    var placedClosing = plan.some(function (r) { return r.routine && r.routine === S.closing; });
+    if (S.arrival && !placedArrival) h += "<h2>Arrival</h2><p>" + nl(S.arrival) + "</p>";
+    var afterLunch = plan.some(function (r) { return r.lunch; }), part = "";
+    plan.forEach(function (r) {
+      var want = !afterLunch ? "The day, block by block" : (part === "Afternoon" || (part === "Morning" && plan[r.i - 1] && plan[r.i - 1].lunch)) ? "Afternoon" : "Morning";
+      if (want !== part) { part = want; h += "<h2>" + part + "</h2>"; }
+      h += blockHTML(iso, r, today);
     });
+    if (S.closing && !placedClosing) h += "<h2>End of day</h2><p>" + nl(S.closing) + "</p>";
 
-    h += groupsHTML(iso, false);                                  /* v89 */
-
-    if (S.incentives || S.consequences || S.watch.length) {
-      h += "<h2>Behaviour</h2>";
-      if (S.incentives) h += "<p>" + nl(S.incentives) + "</p>";
-      if (S.consequences) h += "<p>" + nl(S.consequences) + "</p>";
-      if (S.watch.length) {
-        h += '<table><thead><tr><th style="width:22%">Student</th><th>What helps</th></tr></thead><tbody>' +
-          S.watch.map(function (w) { return "<tr><td><b>" + esc(w.name) + "</b></td><td>" + nl(w.note) + "</td></tr>"; }).join("") +
-          "</tbody></table>";
-      }
-    }
-    if (S.closing) h += "<h2>End of day</h2><p>" + nl(S.closing) + "</p>";
+    h += groupsHTML(iso, false);
+    h += behaviourHTML();
+    h += backupsHTML(plan);
     h += '<h2>How did it go?</h2><div class="notes"></div>';
     return h;
   }
@@ -691,29 +891,15 @@
     var h = "<h1>At a glance &middot; " + esc(pretty(iso)) + "</h1>";
     h += '<p class="lede">' + esc(who || "Grade 2") + (S.contact ? " &middot; " + esc(S.contact) : "") + " &middot; the full plan has the detail</p>";
     if (S.signal) h += '<div class="box"><b>To get their attention:</b> <span class="sig">' + esc(S.signal).replace(/\n/g, " ") + "</span></div>";
-    h += '<h2>The day</h2><table><thead><tr><th style="width:15%">Time</th><th style="width:32%">What</th><th>Where it is</th></tr></thead><tbody>';
-    var gb = blocksFor(iso), ghome = lessonBlocks(gb);
-    gb.forEach(function (b, bi) {
-      var l = lessonOut(iso, b.subject), sp = specialFor(iso, b.title);
-      var off = !!(l && !l.taught);
-      /* the lesson on its own block; the subject's other blocks
-         (phonics, small groups) say what they are instead */
-      var cell = off ? '<span class="muted">Not happening today</span>'
-        : l && l.where && ghome[b.subject] === bi ? esc(l.label + " · " + l.where)
-        : l && b.standing ? '<span class="muted">' + esc(firstSentence(b.standing)) + "</span>"
-        : '<span class="muted">—</span>';
-      h += "<tr><td>" + (b.end ? esc(b.start) + "–" + esc(b.end) : esc(b.start)) + "</td><td><b>" + esc(b.title) + (sp ? ": " + esc(sp) : "") + "</b></td><td>" +
-        cell + (blockNoteFor(iso, b) && !off ? "<br><b>Today:</b> " + esc(firstSentence(blockNoteFor(iso, b))) : "") +
-        (b.emergency && !off ? '<br><span class="muted">Stuck? ' + esc(firstSentence(b.emergency)) + "</span>" : "") + "</td></tr>";
-    });
-    h += "</tbody></table>";
+    h += "<h2>The day</h2>" + glanceTable(dayPlan(iso), true);
     var today = justToday(iso);
     if (today) h += "<h2>Today only</h2>" + today;
-    h += groupsHTML(iso, true);                                   /* v89 */
+    h += groupsHTML(iso, true);
     h += '<div class="two" style="margin-top:14pt">';
-    if (S.watch.length) {
+    var watch = S.watch.filter(function (w) { return w.name; });
+    if (watch.length) {
       h += '<div><h2 style="margin-top:0">Keep an eye on</h2>' +
-        S.watch.map(function (w) { return "<p><b>" + esc(w.name) + "</b> " + esc(firstSentence(w.note)) + "</p>"; }).join("") + "</div>";
+        watch.map(function (w) { return "<p><b>" + esc(w.name) + "</b> " + esc(firstSentence(w.helps || w.note)) + "</p>"; }).join("") + "</div>";
     }
     if (S.consequences || S.incentives) {
       h += '<div><h2 style="margin-top:0">Behaviour, briefly</h2>' +
@@ -883,32 +1069,120 @@
     return h;
   }
   /* this day's lessons, their targets and materials editable for the
-     day. Filled with what will print (the curriculum's, or his edit). */
+     day. Filled with what will print (the curriculum's, or his edit).
+     v168: and, on each, what a sub needs (kept on the lesson, so it comes
+     back next year), the saved lessons, and the backup for each of its
+     blocks (kept on the unit). */
+  function libSelect(k) {
+    var L = S.library || [];
+    if (!L.length) return "";
+    return '<select data-libto="' + esc(k) + '" style="width:auto;max-width:260px" aria-label="Use a saved lesson">' +
+      '<option value="">Use a saved lesson…</option>' + L.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.title) + "</option>"; }).join("") + "</select>";
+  }
   function lessonsHTML(blocks) {
     var seen = {}, rows = [];
     blocks.forEach(function (b) {
       if (!b.subject || seen[b.subject]) return;
       seen[b.subject] = true;
       var l = lessonOut(curDate, b.subject);
-      if (l && l.taught) rows.push({ sid: b.subject, l: l });
+      if (l && l.taught) rows.push({ sid: b.subject, l: l, blocks: blocks.filter(function (x) { return x.subject === b.subject; }) });
     });
     if (!rows.length) return "";
-    var h = "<h3>This day\u2019s lessons</h3><p class=\"hint\">The learning targets and materials that print with each lesson. " +
-      "Change them here for this day only, one per line; the planner\u2019s curriculum is not changed.</p>";
+    var h = '<h3 id="sublessons">This day’s lessons</h3><p class="hint">What you write for a sub is kept on the lesson itself, so it prints whenever that lesson is taught, next year too. ' +
+      "Open subjects (WIN, Science, Health) have no lesson code, so theirs is for this day. Targets and materials change for this day only.</p>";
     rows.forEach(function (r) {
       var l = r.l, o = (S.lessons || {})[lkey(curDate, r.sid)];
-      var stale = o && !l.edited;
+      var stale = o && !l.edited, sc = scopesFor(curDate, r.sid), first = sc[0], unit = unitScope(curDate, r.sid);
+      var how = first && (S.forSub || {})[first.key] ? S.forSub[first.key].how || "" : "";
       h += '<div class="blkrow" data-lesson="' + esc(r.sid) + '"><div class="row" style="justify-content:space-between">' +
-        "<div><b>" + esc(l.name) + "</b>" + (l.where ? ' <span class="hint" style="display:inline">\u00b7 ' + esc(l.label + " \u00b7 " + l.where) + "</span>" : "") +
+        "<div><b>" + esc(l.name) + "</b>" + (l.where ? ' <span class="hint" style="display:inline">· ' + esc(l.free ? l.where : l.label + " · " + l.where) + "</span>" : "") +
         (l.edited ? ' <span class="tag">Edited for this day</span>' : "") + "</div>" +
-        (l.edited || stale ? '<button class="b" data-lreset="' + esc(r.sid) + '">' + (stale ? "Clear the old edit" : "Use the curriculum\u2019s") + "</button>" : "") + "</div>" +
-        (stale ? '<p class="hint" style="margin:5px 0 0">Your edit was for ' + esc(o.where || "another lesson") + ". This day now has " + esc(l.where || "a different lesson") + ", so the curriculum\u2019s print instead.</p>" : "") +
-        '<div class="g2" style="margin-top:7px">' +
-        '<label class="f">Learning targets<textarea data-ls="' + esc(r.sid) + '" data-lf="targets" rows="' + rowsFor(l.targets) + '" placeholder="One per line">' + esc((l.targets || []).join("\n")) + "</textarea></label>" +
-        '<label class="f">Materials<textarea data-ls="' + esc(r.sid) + '" data-lf="materials" rows="' + rowsFor(l.materials) + '" placeholder="One per line">' + esc((l.materials || []).join("\n")) + "</textarea></label>" +
-        "</div></div>";
+        (l.edited || stale ? '<button class="b" data-lreset="' + esc(r.sid) + '">' + (stale ? "Clear the old edit" : "Use the curriculum’s") + "</button>" : "") + "</div>" +
+        (stale ? '<p class="hint" style="margin:5px 0 0">Your edit was for ' + esc(o.where || "another lesson") + ". This day now has " + esc(l.where || "a different lesson") + ", so the curriculum’s print instead.</p>" : "");
+      if (first) {
+        h += '<label class="f" style="margin-top:8px">For the sub ' + (first.scope === "day" ? "(this day)" : "(kept on this lesson)") +
+          '<textarea data-how="' + esc(first.key) + '" rows="' + Math.max(3, Math.min(10, how.split("\n").length + 1)) + '" placeholder="' +
+          (first.scope === "day" ? "What to do in this block today, step by step" : "Goal, key idea, an example to model, what to watch for") + '">' + esc(how) + "</textarea></label>" +
+          '<div class="row" style="margin-top:6px">' + libSelect(first.key) +
+          '<button class="b" data-libsave="' + esc(first.key) + '">Save as a saved lesson</button></div>';
+      }
+      if (!l.free) {
+        h += '<div class="g2" style="margin-top:9px">' +
+          '<label class="f">Learning targets<textarea data-ls="' + esc(r.sid) + '" data-lf="targets" rows="' + rowsFor(l.targets) + '" placeholder="One per line">' + esc((l.targets || []).join("\n")) + "</textarea></label>" +
+          '<label class="f">Materials<textarea data-ls="' + esc(r.sid) + '" data-lf="materials" rows="' + rowsFor(l.materials) + '" placeholder="One per line">' + esc((l.materials || []).join("\n")) + "</textarea></label>" +
+          "</div>";
+      }
+      if (unit) {
+        var uw = unitWord(sc);
+        h += '<div class="g2" style="margin-top:9px">' + r.blocks.map(function (b) {
+          var k = backupKey(unit.key, b), x = (S.forSub || {})[k] || {};
+          return '<label class="f">Backup for ' + esc(b.title) + " (all of " + esc(uw || "this unit") + ")" +
+            '<textarea data-subbk="' + esc(k) + '" rows="2" placeholder="' + esc(b.emergency ? "Otherwise: " + firstSentence(b.emergency) : "If the lesson falls through") + '">' + esc(x.backup || "") + "</textarea></label>";
+        }).join("") + "</div>";
+      }
+      h += "</div>";
     });
     return h;
+  }
+  /* v168: the shape of this one day */
+  function scheduleHTML() {
+    if (typeof window.setDayBlocks !== "function") return "";
+    var own = dayBlocks(curDate), dn = DAYS_LONG[new Date(curDate + "T12:00:00").getDay()];
+    var h = '<h3 id="subsched">This day’s schedule</h3>';
+    if (!own) {
+      return h + '<p class="hint">This day follows the usual ' + esc(dn) + " schedule. Change it for this day only: longer rounds, a block dropped, an assembly added. The usual " + esc(dn) + " is not touched.</p>" +
+        '<div class="row" style="margin-top:6px"><button class="b" data-act="schedown">Change it for this day</button></div>';
+    }
+    var lp = planner(), subs = lp ? lp.subjects.filter(function (s) { return s.on !== false; }) : [];
+    h += '<p class="hint">Changed for this day only. Notes and backups follow a block by its time and name; a block you rename starts fresh.</p>';
+    sortedOwn().forEach(function (b, i) {
+      h += '<div class="row" style="margin-top:6px">' +
+        '<input data-sb="t" data-i="' + i + '" value="' + esc(b.t || "") + '" style="width:74px" aria-label="Starts at">' +
+        '<input data-sb="l" data-i="' + i + '" value="' + esc(b.l || "") + '" style="flex:1;min-width:170px" aria-label="Block name">' +
+        '<select data-sb="s" data-i="' + i + '" style="width:auto" aria-label="Subject"><option value="">no lesson</option>' +
+        subs.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === b.s ? " selected" : "") + ">" + esc(s.name) + "</option>"; }).join("") + "</select>" +
+        '<button class="b d" data-sbrm="' + i + '">Remove</button></div>';
+    });
+    return h + '<div class="row" style="margin-top:8px"><button class="b" data-act="sbadd">Add a block</button>' +
+      '<button class="b" data-act="sbreset">Back to the usual ' + esc(dn) + "</button></div>";
+  }
+  function sortedOwn() {
+    var own = dayBlocks(curDate) || [];
+    return JSON.parse(JSON.stringify(own)).sort(function (a, b) { return clock(a.t) - clock(b.t); });
+  }
+  /* v168: what is still missing, said before printing rather than found
+     by the sub */
+  function checklistHTML(blocks) {
+    var blank = [], noHow = [], noBackup = [], seen = {};
+    var home = lessonBlocks(blocks);
+    blocks.forEach(function (b, i) {
+      if (!b.subject) return;
+      var l = lessonOut(curDate, b.subject);
+      if (!l || !l.taught) return;
+      if (home[b.subject] === i && !seen[b.subject]) {
+        seen[b.subject] = true;
+        var how = howFor(curDate, b.subject), tnote = blockNoteFor(curDate, b);
+        if (l.free && !l.where && !l.note && !how && !tnote && !b.detail && !b.standing) blank.push(l.name);
+        else if (!l.free && !how) noHow.push(l.name + (l.where ? " (" + l.where + ")" : ""));
+      }
+      if (!backupFor(curDate, b)) noBackup.push(b.title);
+    });
+    if (!blank.length && !noHow.length && !noBackup.length) return "";
+    var h = '<div class="warn"><b>Before you print</b><ul style="margin:6px 0 0;padding-left:18px">';
+    if (blank.length) h += "<li><b>Nothing written for today:</b> " + esc(blank.join(", ")) + ". The sub will see an empty block.</li>";
+    if (noHow.length) h += "<li>No sub notes yet on " + esc(noHow.join("; ")) + ". Targets and materials will print; a few lines below make it teachable.</li>";
+    if (noBackup.length) h += "<li>No backup for " + esc(noBackup.filter(function (x, i, a) { return a.indexOf(x) === i; }).join(", ")) + ".</li>";
+    return h + "</ul></div>";
+  }
+  function libraryHTML() {
+    var L = S.library || [];
+    var h = '<h3 id="sublib">Saved lessons</h3><p class="hint">Lessons you reuse on any day: a Wayfinder story, a directed drawing, a read-aloud routine. Pick one on a lesson above to put it in for that day.</p>';
+    L.forEach(function (x, i) {
+      h += '<div class="blkrow"><div class="row"><input data-lt="' + i + '" value="' + esc(x.title) + '" style="flex:1" aria-label="Title">' +
+        '<button class="b d" data-lrm="' + i + '">Remove</button></div>' +
+        '<textarea data-lx="' + i + '" rows="4" style="margin-top:6px">' + esc(x.text) + "</textarea></div>";
+    });
+    return h + '<button class="b" style="margin-top:8px" data-act="libadd">Add a saved lesson</button>';
   }
   /* as tall as what is in it, two lines when empty, never more than six */
   function rowsFor(list) { return Math.max(2, Math.min(6, (list || []).length + 1)); }
@@ -945,6 +1219,7 @@
       '<input type="date" id="subdate" value="' + esc(curDate) + '" style="width:auto" aria-label="Day">' +
       '<button class="b p" data-act="full">Print full plan</button>' +
       '<button class="b" data-act="glance">Print the one-pager</button>' +
+      '<button class="b" data-act="copydoc" title="Copies the full plan with its formatting, to paste into a Google Doc or Word">Copy as a doc</button>' +
       '<span style="flex:1"></span>' +
       '<button class="b" data-act="save">Save standing notes</button>' +
       '<label class="b" style="display:inline-flex">Load standing notes<input type="file" id="subseed" accept=".json" hidden></label>' +
@@ -978,7 +1253,9 @@
         }).join("; ") + " &mdash; the planner carries open blocks forward. Change it in the planner if today is different.</p>";
     }
 
-    h += lessonsHTML(blocks);                                     /* v136 */
+    h += checklistHTML(blocks);                                   /* v168 */
+    h += scheduleHTML();                                          /* v168 */
+    h += lessonsHTML(blocks);                                     /* v136, v168 */
 
     if (!hasContent()) {
       h += '<div class="warn"><b>Nothing standing yet.</b> The published files carry the time blocks and nothing else — no names, no notes, no phone number, because this site is served from a public repository. Load yours from a private file above, or type them in below.</div>';
@@ -987,14 +1264,15 @@
     h += "<h3>Standing notes</h3><div class=\"g2\">" +
       f("intro", "Opening note to the sub", 3) + f("signal", "Come-together signal", 3) +
       f("trusted", "Students who know the routines", 2) + f("contact", "How to reach you", 1) +
-      f("arrival", "Arrival routine", 3) + f("closing", "End of day routine", 3) +
+      f("help", "Help next door", 2) + f("arrival", "Arrival routine", 3) + f("closing", "End of day routine", 3) +
       f("incentives", "Incentives", 3) + f("consequences", "Consequences", 3) + "</div>";
 
     h += "<h3>Students to keep an eye on</h3>";
     S.watch.forEach(function (w, i) {
       h += '<div class="row" style="margin-top:7px;align-items:flex-start">' +
         '<input data-w="name" data-i="' + i + '" value="' + esc(w.name) + '" placeholder="Name" style="width:150px">' +
-        '<textarea data-w="note" data-i="' + i + '" rows="2" style="flex:1;min-width:240px" placeholder="What helps">' + esc(w.note) + "</textarea>" +
+        '<textarea data-w="note" data-i="' + i + '" rows="2" style="flex:1;min-width:200px" placeholder="What to know">' + esc(w.note) + "</textarea>" +
+        '<textarea data-w="helps" data-i="' + i + '" rows="2" style="flex:1;min-width:200px" placeholder="What works">' + esc(w.helps || "") + "</textarea>" +
         '<button class="b d" data-rmw="' + i + '">Remove</button></div>';
     });
     h += '<button class="b" style="margin-top:8px" data-act="addw">Add a student</button>';
@@ -1007,6 +1285,8 @@
         '<td><input data-sp="' + k + '" data-slot="1" value="' + esc(p[1] || "") + '"></td></tr>';
     });
     h += "</tbody></table>";
+
+    h += libraryHTML();                                           /* v168 */
 
     var T = schedule();
     if (T) h += plannerBlocksHTML(T);
@@ -1046,6 +1326,64 @@
     });
     panel.querySelectorAll("[data-b]").forEach(function (el) {
       el.onchange = function () { S.blocks[+el.dataset.i][el.dataset.b] = el.value; persist(); };
+    });
+    /* v168: notes for a sub on the lesson, backups on the unit */
+    panel.querySelectorAll("[data-how]").forEach(function (el) {
+      el.onchange = function () { setForSub(el.dataset.how, "how", el.value); };
+    });
+    panel.querySelectorAll("[data-subbk]").forEach(function (el) {
+      el.onchange = function () { setForSub(el.dataset.subbk, "backup", el.value); };
+    });
+    panel.querySelectorAll("[data-libto]").forEach(function (el) {
+      el.onchange = function () {
+        var x = (S.library || []).filter(function (y) { return y.id === el.value; })[0];
+        if (!x) return;
+        var k = el.dataset.libto, cur = ((S.forSub || {})[k] || {}).how || "";
+        setForSub(k, "how", cur.trim() ? cur.replace(/\s+$/, "") + "\n\n" + x.text : x.text);
+        paint();
+      };
+    });
+    panel.querySelectorAll("[data-libsave]").forEach(function (el) {
+      el.onclick = function () {
+        var ta = panel.querySelector('[data-how="' + CSS.escape(el.dataset.libsave) + '"]');
+        var text = ta ? ta.value : ((S.forSub || {})[el.dataset.libsave] || {}).how || "";
+        if (!text.trim()) { alert("Write the lesson in the box first, then save it."); return; }
+        setForSub(el.dataset.libsave, "how", text);
+        var title = window.prompt("A name for this saved lesson", firstSentence(text).slice(0, 60));
+        if (title == null) return;
+        if (!S.library) S.library = [];
+        S.library.push({ id: "lib" + Date.now().toString(36), title: title.trim() || "Untitled", text: text });
+        persist(); paint();
+      };
+    });
+    panel.querySelectorAll("[data-lt]").forEach(function (el) {
+      el.onchange = function () { S.library[+el.dataset.lt].title = el.value; persist(); };
+    });
+    panel.querySelectorAll("[data-lx]").forEach(function (el) {
+      el.onchange = function () { S.library[+el.dataset.lx].text = el.value; persist(); };
+    });
+    panel.querySelectorAll("[data-lrm]").forEach(function (el) {
+      el.onclick = function () {
+        if (typeof window.confirm === "function" && !window.confirm("Remove this saved lesson? Days already using it keep their copy.")) return;
+        S.library.splice(+el.dataset.lrm, 1); persist(); paint();
+      };
+    });
+    /* v168: this day's own schedule, written into the planner's day */
+    panel.querySelectorAll("[data-sb]").forEach(function (el) {
+      el.onchange = function () {
+        var work = sortedOwn(), i = +el.dataset.i;
+        if (!work[i]) return;
+        work[i][el.dataset.sb] = el.value;
+        window.setDayBlocks(curDate, work); paint();
+      };
+    });
+    panel.querySelectorAll("[data-sbrm]").forEach(function (el) {
+      el.onclick = function () {
+        var work = sortedOwn();
+        work.splice(+el.dataset.sbrm, 1);
+        if (!work.length) work.push({ t: "8:00", l: "New block", s: "", n: "" });
+        window.setDayBlocks(curDate, work); paint();
+      };
     });
     panel.querySelectorAll("[data-rmw]").forEach(function (el) {
       el.onclick = function () { S.watch.splice(+el.dataset.rmw, 1); persist(); paint(); };
@@ -1115,7 +1453,23 @@
           flushPlanner();
           paint();
         }
-        else if (a === "addw") { S.watch.push({ name: "", note: "" }); persist(); paint(); }
+        else if (a === "copydoc") { flushPlanner(); copyDoc(curDate); }
+        else if (a === "schedown") {
+          var T = schedule(), tpl = T ? tplFor(T, new Date(curDate + "T12:00:00").getDay()) : [];
+          if (!tpl.length) tpl = [{ t: "8:00", l: "New block", s: "", n: "" }];
+          window.setDayBlocks(curDate, JSON.parse(JSON.stringify(tpl))); paint();
+        }
+        else if (a === "sbadd") {
+          var w2 = sortedOwn(), last = w2[w2.length - 1];
+          w2.push({ t: last ? last.t : "8:00", l: "New block", s: "", n: "" });
+          window.setDayBlocks(curDate, w2); paint();
+        }
+        else if (a === "sbreset") {
+          if (typeof window.confirm === "function" && !window.confirm("Go back to the usual schedule for this day?")) return;
+          window.setDayBlocks(curDate, null); paint();
+        }
+        else if (a === "libadd") { if (!S.library) S.library = []; S.library.push({ id: "lib" + Date.now().toString(36), title: "New saved lesson", text: "" }); persist(); paint(); }
+        else if (a === "addw") { S.watch.push({ name: "", note: "", helps: "" }); persist(); paint(); }
         else if (a === "addb") { S.blocks.push({ start: "", end: "", title: "", days: "MTRF", subject: "", detail: "", emergency: "" }); persist(); paint(); }
         else if (a === "save") {
           var blob = new Blob([JSON.stringify({ sub: S }, null, 1)], { type: "application/json" });
@@ -1147,8 +1501,8 @@
       rd.readAsText(file);
     };
   }
-  function openPanel(dateISO) {
-    if (open) return;
+  function openPanel(dateISO, focus) {
+    if (open) { if (focus) scrollTo(focus); return; }
     open = true;
     /* Write the planner through before reading storage, and open on the day
        it is actually showing. The button used to pass nothing, so curDate
@@ -1173,6 +1527,48 @@
     document.body.appendChild(wrap);
     paint();
     document.addEventListener("keydown", escClose);
+    if (focus) scrollTo(focus);
+  }
+  function scrollTo(focus) {
+    var id = { schedule: "subsched", lessons: "sublessons", library: "sublib" }[focus];
+    var el = id && document.getElementById(id);
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" });
+  }
+  /* v168: the full plan, with its formatting, onto the clipboard, for a
+     last pass in a Google Doc or Word. Rich text where the browser allows
+     it, and the text-only copy everywhere. */
+  function copyDoc(iso) {
+    withWin(function () {
+      var html = buildFull(iso, teacherName());
+      var doc = "<html><head><meta charset=\"utf-8\"><style>" + DOC_CSS.replace(/#subprint /g, "").replace(/#subprint\{/g, "body{") + "</style></head><body>" + html + "</body></html>";
+      var box = document.createElement("div");
+      box.innerHTML = html;
+      /* innerText keeps line breaks only for an element on the page */
+      box.style.cssText = "position:fixed;left:-9999px;top:0;width:700px;white-space:normal";
+      document.body.appendChild(box);
+      var text = box.innerText || box.textContent || "";
+      box.remove();
+      var ok = function () { if (typeof window.toast === "function") window.toast("Copied \u2014 paste it into a doc"); else alert("Copied. Paste it into a doc."); };
+      var fallback = function () {
+        document.body.appendChild(box);
+        var r = document.createRange(); r.selectNodeContents(box);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        var done = false;
+        try { done = document.execCommand("copy"); } catch (e) { }
+        sel.removeAllRanges(); box.remove();
+        if (done) ok(); else alert("This browser would not copy. Use Print full plan, then Save as PDF.");
+      };
+      try {
+        if (navigator.clipboard && window.ClipboardItem) {
+          navigator.clipboard.write([new ClipboardItem({
+            "text/html": new Blob([doc], { type: "text/html" }),
+            "text/plain": new Blob([text], { type: "text/plain" })
+          })]).then(ok, fallback);
+          return;
+        }
+      } catch (e) { }
+      fallback();
+    });
   }
   function close() {
     open = false;
