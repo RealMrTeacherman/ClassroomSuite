@@ -26,7 +26,16 @@
   /* the day as planned, or as it would be suggested: the week grid's walk */
   function plannedFor(dk) {
     var rec = DAYS[dk] || PENDING[dk];
-    if (rec) return { rec: rec, entries: rec.entries || {} };
+    if (rec) {
+      /* a lesson the planner filled in on a day ahead follows the walk (v169) */
+      var ents = rec.entries || {}, auto = Object.keys(ents).filter(function (id) { return autoAhead(ents[id], dk); });
+      if (!auto.length) return { rec: rec, entries: ents };
+      var dd = [], x = parseKey(key(cursor));
+      for (var j = 0; j < 400 && key(x) <= dk; j++) { dd.push(x); x = addDays(x, 1); }
+      var wp = weekProjection(dd.length ? dd : [parseKey(dk)])[dk] || [], copy = JSON.parse(JSON.stringify(ents));
+      wp.forEach(function (p) { if (auto.indexOf(p.sb.id) >= 0 && copy[p.sb.id]) copy[p.sb.id].pos = p.pos; });
+      return { rec: rec, entries: copy };
+    }
     var days = [], d = parseKey(key(cursor));
     for (var i = 0; i < 40 && key(d) <= dk; i++) { days.push(d); d = addDays(d, 1); }
     var pr = weekProjection(days.length ? days : [parseKey(dk)])[dk] || [];

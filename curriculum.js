@@ -530,7 +530,7 @@
         var r = DAYS[k];
         if (!r || !r.saved || r.noSchool || !r.entries) return;
         var e = r.entries[sid];
-        if (e && e.taught && e.pos && Number(e.pos.unit) === Number(u)) n++;
+        if (e && e.taught && e.pos && Number(e.pos.unit) === Number(u) && !(typeof autoAhead === "function" && autoAhead(e, k))) n++;
       });
     } catch (x) { }
     return n + (todayTaught ? 1 : 0);
@@ -845,7 +845,7 @@
         if (YEAR.first && k < YEAR.first) return;
         if (!r || !r.saved || r.noSchool || !r.entries) return;
         var e = r.entries.math;
-        if (!e || !e.taught || !e.pos || !unit(e.pos.unit)) return;
+        if (!e || !e.taught || !e.pos || !unit(e.pos.unit) || (typeof autoAhead === "function" && autoAhead(e, k))) return;
         var o = out[e.pos.unit] = out[e.pos.unit] || { from: k, to: k, n: 0 };
         o.to = k; o.n++;
       });
@@ -998,6 +998,7 @@
     for (var i = 0; i < ks.length; i++) {
       var r = DAYS[ks[i]], e = r && r.entries && r.entries[sb.id];
       if (!r || !r.saved || r.noSchool) continue;
+      if (e && typeof autoAhead === "function" && autoAhead(e, ks[i])) continue;   /* v169: the planner's fill-in */
       if (e && e.taught && e.pos) return { k: ks[i], pos: e.pos };
     }
     return null;
@@ -1012,6 +1013,7 @@
       var k = famKey(d);
       if (dayStatus(d).school && scheduled(sb, d)) {
         var r = DAYS[k], e = r && r.saved && r.entries && r.entries[sb.id];
+        if (e && (typeof autoAhead === "function" && autoAhead(e, k))) e = null;   /* v169: walked, like an unplanned day */
         if (e) {
           if (k >= fromKey) out[k] = { pos: e.pos, taught: !!e.taught };
           if (e.taught && e.pos) pos = nextPos(sb, e.pos);

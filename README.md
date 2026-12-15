@@ -115,6 +115,12 @@ up anyway** (Setup → *Save a backup file*): a mistake syncs too.
   teaches a standard with no marks yet says so ("2.OA.C.4: not yet
   assessed in the gradebook"). Assessment windows added in Settings show
   on the days, the Week grid and the Year tab.
+- **Days planned ahead** keep only what you set. A lesson the planner
+  filled in carries a copy of its suggestion; on a day still ahead it is
+  worked out again from where the subject really is. So saving 2/1 to start
+  Reading Unit 6 no longer pins Math to wherever Math was when you saved it.
+  Once on each device, positions already saved ahead that are earlier than
+  the subject's next lesson are treated the same way.
 - **Phone**: a *Now / Next* strip at the top, flags that wrap, and the
   update notice at the top of the screen.
 - **Settings**: add and remove subjects; the school calendar (first and

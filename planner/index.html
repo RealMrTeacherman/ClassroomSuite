@@ -936,8 +936,52 @@ function sortedDayKeys(){
   if(!_dayKeys) _dayKeys = Object.keys(DAYS).filter(k=>k!=='undefined').sort().reverse();
   return _dayKeys;
 }
+/* v169: a lesson position the planner filled in, not one you chose. The
+   entry keeps a copy of the suggestion it was given (auto); any change to
+   the position (the stepper, the Week grid, the position sheet) no longer
+   matches it, so it is yours. On a day still ahead a suggestion is worked
+   out again from where the subject really is, so saving a day ahead to set
+   one subject's start point no longer freezes the others at whatever they
+   were then. Open-text subjects are left alone. */
+const todayKey = () => key(new Date());
+function isAuto(e){ return !!e && e.auto != null && e.auto === JSON.stringify(e.pos); }
+function markAuto(e){ if(e && e.pos) e.auto = JSON.stringify(e.pos); return e; }
+function autoAhead(e, k){ return k >= todayKey() && isAuto(e); }
+function refreshAuto(rec, dk){
+  if(!rec || !rec.entries || dk < todayKey()) return rec;
+  S.subjects.forEach(sb=>{
+    const e = rec.entries[sb.id];
+    if(sb.schema!=='free' && isAuto(e)){ e.pos = suggest(sb, dk); markAuto(e); }
+  });
+  return rec;
+}
+/* Once on each device (v169): positions saved on days still ahead before
+   suggestions were marked carry no copy. One earlier than the subject's next
+   lesson today was the planner's fill-in from back then (a day saved ahead to
+   set Reading's start point also kept Math where Math was that day), so it
+   is marked as a suggestion and that day follows on from where the subject
+   is. A position past the next lesson, like a start point, is kept. Runs
+   after every script, so Math is measured against the Reveal guide. */
+function markStaleAhead(){
+  try{ if(localStorage.getItem('lp:autofix:v1')) return; }catch(e){ return; }
+  const tk = todayKey(); let chD = false, chP = false;
+  S.subjects.filter(sb=>sb.on && sb.schema!=='free').forEach(sb=>{
+    const bi = absIndex(sb, suggest(sb, tk));
+    if(bi==null) return;
+    [[DAYS,false],[PENDING,true]].forEach(([D,pend])=>Object.keys(D).forEach(k=>{
+      if(k < tk) return;
+      const e = D[k] && D[k].entries && D[k].entries[sb.id];
+      if(!e || !e.pos || e.auto != null) return;
+      const i = absIndex(sb, e.pos);
+      if(i!=null && i < bi){ markAuto(e); if(pend) chP = true; else chD = true; }
+    }));
+  });
+  if(chD){ invalidateDayCache(); persist(); }
+  if(chP) persistPending();
+  try{ localStorage.setItem('lp:autofix:v1', tk); }catch(e){}
+}
 function lastTaught(sb, beforeKey){
-  const ck = sb.id+'|'+beforeKey;
+  const ck = sb.id+'|'+beforeKey+'|'+todayKey();
   if(_ltCache.has(ck)) return _ltCache.get(ck);
   let hit = null;
   for(const k of sortedDayKeys()){
@@ -946,7 +990,7 @@ function lastTaught(sb, beforeKey){
     const rec = DAYS[k];
     if(!rec || rec.noSchool || rec.saved===false) continue;
     const e = rec.entries && rec.entries[sb.id];
-    if(e && e.taught && e.pos){ hit = {pos:e.pos, from:k}; break; }
+    if(e && e.taught && e.pos && !autoAhead(e, k)){ hit = {pos:e.pos, from:k}; break; }
   }
   _ltCache.set(ck, hit);
   return hit;
@@ -969,8 +1013,8 @@ function provenance(sb, dk){
 /* Build the working record for a date: saved record, or a fresh suggested draft. */
 function buildDraft(dk){
   const saved = DAYS[dk];
-  if(saved) return JSON.parse(JSON.stringify(saved));
-  if(PENDING[dk]) return JSON.parse(JSON.stringify(PENDING[dk]));
+  if(saved) return refreshAuto(JSON.parse(JSON.stringify(saved)), dk);
+  if(PENDING[dk]) return refreshAuto(JSON.parse(JSON.stringify(PENDING[dk])), dk);
   /* A subject defaults to "taught" only if the day's schedule actually has a block
      for it — so Wednesday doesn't ask about Writing or Science. */
   const tpl = S.templates[parseKey(dk).getDay()] || [];
@@ -978,6 +1022,7 @@ function buildDraft(dk){
   const entries = {};
   S.subjects.filter(s=>s.on).forEach(sb=>{
     entries[sb.id] = { pos: suggest(sb,dk), taught: tpl.length ? inDay.has(sb.id) : true, note:'' };
+    if(sb.schema!=='free') markAuto(entries[sb.id]);
   });
   return { entries, notes:'', flags:[], noSchool:false, saved:false };
 }
@@ -1079,6 +1124,8 @@ function commitDay(flush){
   draft.saved = true;
   const rec = JSON.parse(JSON.stringify(draft));
   delete rec.__key;
+  /* a day saved on or after its date: every lesson on it is what was taught */
+  if(dk <= todayKey()) Object.keys(rec.entries||{}).forEach(id=>{ if(rec.entries[id]) delete rec.entries[id].auto; });
   DAYS[dk] = rec;
   dirty = false;
   invalidateDayCache();
@@ -1488,7 +1535,7 @@ document.getElementById('nownext').onclick = ()=>{
 function cardHTML(sb){ const html = cardBase(sb); return window.DayView ? window.DayView.cardBlocks(sb, html) : html; }
 function cardBase(sb){
   const when = subjectSpan(blocksFor(cursor), sb.id);
-  const e = draft.entries[sb.id] || (draft.entries[sb.id]={pos:suggest(sb,key(cursor)),taught:true,note:''});
+  const e = draft.entries[sb.id] || (draft.entries[sb.id]=(sb.schema==='free' ? (x=>x) : markAuto)({pos:suggest(sb,key(cursor)),taught:true,note:''}));
   const cls = ['sub', e.taught?'':'skip', draft.saved?'':'suggested'].join(' ');
   const control = sb.schema==='free'
     ? `<input class="freein" data-free="${sb.id}" value="${esc(e.pos.text||'')}" placeholder="What we did">`
@@ -1762,12 +1809,12 @@ function ensureDayRec(dk, proj){
   if(PENDING[dk]) return {rec:PENDING[dk], save:()=>queuePending()};
   const rec = buildDraft(dk);
   delete rec.__key;
-  (proj||[]).forEach(p=>{ if(rec.entries[p.sb.id]) rec.entries[p.sb.id].pos = JSON.parse(JSON.stringify(p.pos)); });
+  (proj||[]).forEach(p=>{ if(rec.entries[p.sb.id]){ rec.entries[p.sb.id].pos = JSON.parse(JSON.stringify(p.pos)); markAuto(rec.entries[p.sb.id]); } });
   PENDING[dk] = rec;
   return {rec, save:()=>queuePending()};
 }
 function weekEntry(rec, sb, dk){
-  if(!rec.entries[sb.id]) rec.entries[sb.id] = {pos:suggest(sb,dk), taught:true, note:''};
+  if(!rec.entries[sb.id]){ rec.entries[sb.id] = {pos:suggest(sb,dk), taught:true, note:''}; if(sb.schema!=='free') markAuto(rec.entries[sb.id]); }
   return rec.entries[sb.id];
 }
 function lessonTitle(sb, pos){
@@ -1818,7 +1865,8 @@ function renderWeek(){
       const p = (pr[dk]||[]).find(x=>x.sb===sb);
       let e = rec && rec.entries && rec.entries[sb.id];
       const scheduled = !tpl.length || onDay.has(sb.id);
-      const pos = e ? e.pos : p ? p.pos : (sb.schema==='free' ? {text:''} : suggest(sb,dk));
+      const auto = !!(e && p && autoAhead(e, dk));
+      const pos = auto ? p.pos : e ? e.pos : p ? p.pos : (sb.schema==='free' ? {text:''} : suggest(sb,dk));
       const taught = e ? !!e.taught : scheduled;
       const note = e ? e.note||'' : '';
       const sid = esc(sb.id);
@@ -1834,7 +1882,7 @@ function renderWeek(){
         ? `<input class="wfree" data-wfree="${dk}|${sid}" value="${esc(pos && pos.text || '')}" placeholder="${esc(e ? 'What we’ll do' : (p && p.pos && p.pos.text) || 'What we’ll do')}" aria-label="${esc(sb.name)}, ${esc(DOW[d.getDay()])}">`
         : `<div class="wstep">
              <button data-wstep="${dk}|${sid}|-1" aria-label="Back one for ${esc(sb.name)}, ${esc(DOW[d.getDay()])}">−</button>
-             <span class="wcode${e?'':' sugg'}">${esc(fmt(sb,pos))}</span>
+             <span class="wcode${e && !auto?'':' sugg'}">${esc(fmt(sb,pos))}</span>
              <button data-wstep="${dk}|${sid}|1" aria-label="Forward one for ${esc(sb.name)}, ${esc(DOW[d.getDay()])}">+</button>
            </div>`;
       cells += `<div class="wc${taught?'':' wskipped'}" style="${place}">${lab}
@@ -1869,6 +1917,8 @@ function wireWeek(days, pr){
   main.querySelectorAll('[data-wstep]').forEach(b=>b.onclick=()=>{
     const [dk,id,dir]=split(b.dataset.wstep), sb=sbOf(id);
     const {rec,save}=ensureDayRec(dk, pr[dk]); const e=weekEntry(rec,sb,dk);
+    const shown = autoAhead(e, dk) && (pr[dk]||[]).find(x=>x.sb===sb);
+    if(shown) e.pos = JSON.parse(JSON.stringify(shown.pos));   /* step from what the grid showed */
     e.pos = +dir>0 ? advance(sb,e.pos) : retreat(sb,e.pos);
     save(); keepPlace(()=>renderWeek(), b.dataset.wstep);
   });
@@ -1924,9 +1974,14 @@ function weekProjection(days){
       const dk=key(d), st=dayStatus(d);
       if(!st.school) return;
       const rec = DAYS[dk];
-      if(rec && rec.saved!==false){ const e=rec.entries && rec.entries[sb.id]; if(e && e.taught && e.pos) cur=e.pos; return; }
-      const pe = PENDING[dk] && PENDING[dk].entries && PENDING[dk].entries[sb.id];
-      if(pe){ if(pe.taught && pe.pos){ cur=pe.pos; (out[dk]=out[dk]||[]).push({sb, pos:pe.pos, draft:true}); } return; }
+      const se = rec && rec.saved!==false && rec.entries && rec.entries[sb.id];
+      const pe = !(rec && rec.saved!==false) && PENDING[dk] && PENDING[dk].entries && PENDING[dk].entries[sb.id];
+      const own = se || pe;
+      /* a position the planner filled in on a day ahead is walked, like an unplanned day */
+      if(!(own && own.taught && own.pos && autoAhead(own, dk))){
+        if(rec && rec.saved!==false){ if(se && se.taught && se.pos) cur=se.pos; return; }
+        if(pe){ if(pe.taught && pe.pos){ cur=pe.pos; (out[dk]=out[dk]||[]).push({sb, pos:pe.pos, draft:true}); } return; }
+      }
       const tpl = S.templates[d.getDay()] || [];
       if(tpl.length && !tpl.some(b=>b.s===sb.id)) return;
       const pos = cur ? advance(sb, cur) : Object.assign({}, sb.start);
@@ -2651,6 +2706,7 @@ function seedFirstDay(){
   seedFirstDay();
   if(!dayStatus(cursor).school) cursor = nextSchoolDay(cursor, 1);
   await allLoaded;
+  markStaleAhead();
   firstDrawn = true;
   render();
 })();

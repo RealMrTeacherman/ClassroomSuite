@@ -116,7 +116,7 @@
       const e = r && !r.noSchool && r.entries && r.entries[sb.id];
       if (!e) return;
       if (!e.taught) { skipOn[k] = 1; return; }
-      if (!e.pos) return;
+      if (!e.pos || autoAhead(e, k)) return;   /* the planner's fill-in, not a plan */
       if (g.idx(e.pos) >= 0 && g.idx(e.pos) < here) { backs.push({ k, pos: e.pos, saved: !!(DAYS[k] && DAYS[k].saved) }); return; }
       if (!g.isStart(e.pos)) return;
       const u = g.unitOf(e.pos);
